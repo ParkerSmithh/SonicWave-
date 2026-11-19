@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050508">
+  <meta name="description" content="SONICWAVE. Where Sound Takes Shape. An interactive audiovisual installation by Parker Smith.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23050508'/%3E%3Cpath d='M2 12h3l2-5 3 10 3-14 3 17 3-8h3' fill='none' stroke='%236cf5ff' stroke-width='1.5'/%3E%3C/svg%3E">
+  <title>SONICWAVE — Where Sound Takes Shape</title>
+  <script type="module" crossorigin src="./assets/index-BImG_VMA.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CqKPOPvf.css">
+</head>
+<body>
+  <section id="startup" aria-live="polite">
+    <strong>SONICWAVE</strong>
+    <p id="startup-status">Loading the installation…</p>
+    <noscript><p>Enable JavaScript to launch the artwork.</p></noscript>
+  </section>
+  <main id="installation" hidden>
+    <div id="art" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <header class="masthead chrome">
+      <button class="wordmark" id="home" aria-label="SonicWave home">
+        <span data-icon="mark"></span><span>SONIC<span class="brand-accent">WAVE</span></span>
+      </button>
+      <div class="header-actions">
+        <button id="exhibit" class="quiet"><span data-icon="exhibit"></span><span>Exhibition</span></button>
+        <button id="settings" class="quiet icon-button" aria-label="Settings" aria-expanded="false" title="Settings"><span data-icon="settings"></span></button>
+        <button id="fullscreen" class="quiet icon-button" aria-label="Fullscreen" title="Fullscreen (F)"><span data-icon="fullscreen"></span></button>
+      </div>
+    </header>
+
+    <section class="intro" id="intro" aria-labelledby="title">
+      <div class="intro-copy">
+        <h1 id="title">SONIC<span>WAVE</span></h1>
+        <p class="subtitle">Where Sound Takes Shape.</p>
+        <p class="statement">Experience the invisible. Transform sound into living geometry, luminous particles, and evolving digital worlds.</p>
+      </div>
+      <div class="source-actions">
+        <button id="intro-demo" class="source primary"><span data-icon="play"></span>Explore Demo<span data-icon="arrow"></span></button>
+        <button id="intro-mic" class="source"><span data-icon="mic"></span>Use Microphone</button>
+        <button id="intro-upload" class="source"><span data-icon="upload"></span>Upload Audio</button>
+      </div>
+      <p class="headphones">An interactive audiovisual art experience.</p>
+    </section>
+
+    <section class="live chrome" id="live" aria-label="Installation controls" hidden>
+      <div class="specimen">
+        <p id="chapter-number" class="eyebrow"></p>
+        <h2 id="chapter-name"></h2>
+      </div>
+      <div class="dock">
+        <details id="audio-panel" class="panel audio-panel" open>
+          <summary><span data-icon="wave"></span> Audio <span class="chevron">⌃</span></summary>
+          <div class="panel-content">
+            <div class="source-tabs" aria-label="Audio source">
+              <button id="source-demo">Demo</button><button id="source-mic">Mic</button><button id="source-file">File</button>
+            </div>
+            <div class="track">
+              <button id="play" class="transport" aria-label="Pause"></button>
+              <div class="track-info">
+                <label for="soundscape" class="sr-only">Demo soundscape</label><select id="soundscape"></select>
+                <span id="track-label" hidden></span>
+              </div>
+            </div>
+            <div id="file-controls" hidden>
+              <label class="sr-only" for="seek">Playback position</label><input id="seek" type="range" min="0" max="1" step="0.01" value="0">
+              <div class="timing"><output id="time">0:00 / 0:00</output><label><input id="loop" type="checkbox"> Loop</label></div>
+            </div>
+            <label id="volume-row" class="slider-row">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.65"></label>
+          </div>
+        </details>
+        <nav class="mode-picker" id="mode-picker" aria-label="Visualization modes"></nav>
+        <details class="panel levels-panel" open>
+          <summary><span data-icon="sliders"></span> Signal <span class="chevron">⌃</span></summary>
+          <div class="panel-content">
+            <div class="meters" aria-hidden="true"><label>LOW <i><b></b></i></label><label>MID <i><b></b></i></label><label>HIGH <i><b></b></i></label></div>
+            <label class="slider-row">Sensitivity <input id="sensitivity" type="range" min="0.25" max="2.8" step="0.05" value="1"></label>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <aside id="preferences" class="panel preferences chrome" aria-labelledby="settings-title" hidden>
+      <div class="preferences-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" class="quiet icon-button" aria-label="Close settings"><span data-icon="close"></span></button></div>
+      <label class="form-row">Palette <select id="palette"></select></label>
+      <label class="form-row">Quality <select id="quality"><option>Auto</option><option>High</option><option>Low</option></select></label>
+      <label class="slider-row">Intensity <input id="intensity" type="range" min="0.25" max="1.8" step="0.05" value="1"></label>
+      <label class="form-row">Particles <input type="checkbox" id="particles" checked></label>
+      <label class="form-row">Glow <input type="checkbox" id="glow" checked></label>
+      <label class="form-row">Camera drift <input type="checkbox" id="auto" checked></label>
+      <label class="form-row">Motion trails <input type="checkbox" id="trails"></label>
+      <label class="form-row">Reduced motion <input type="checkbox" id="reduced"></label>
+      <div class="settings-actions">
+        <button id="capture" class="quiet"><span data-icon="capture"></span> Capture Artwork</button>
+        <button id="reset" class="quiet"><span data-icon="reset"></span> Reset visuals</button>
+        <button id="hide" class="quiet"><span data-icon="eye"></span> Hide controls</button>
+      </div>
+    </aside>
+    <footer class="foot chrome">
+      <span>PARKER SMITH <span class="foot-divider">/</span> DIGITAL &amp; HYBRID MEDIA</span>
+      <span id="status-line"><i></i><output id="status">AWAITING SIGNAL</output></span>
+    </footer>
+    <p id="error" class="notice" role="status" hidden></p>
+    <div id="drop-zone" aria-hidden="true" hidden><span data-icon="upload"></span> Drop audio to listen and see</div>
+    <button id="restore" class="quiet restore" hidden>Show controls <kbd>H</kbd></button>
+    <button id="exit-exhibit" class="quiet restore" hidden>Exit exhibition <kbd>Esc</kbd></button>
+    <button id="stop-mic" class="quiet stop-mic" hidden><i></i> Stop microphone</button>
+    <div id="exhibit-title" class="exhibit-title" hidden></div>
+    <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+  </main>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('startup-status').textContent = 'Start SonicWave over HTTP. In the project folder run npm ci, then npm run dev, and open the localhost URL.';
+    }
+  </script>
+</body>
+</html>
