@@ -1,0 +1,21 @@
+const glyphs = {
+  mark: '<path d="M2 12h3l2-5 3 10 3-15 3 20 3-10h3"/>',
+  play: '<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M9 5v14m6-14v14" stroke-width="2.5"/>',
+  mic: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/>',
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M5 15v5h14v-5"/>',
+  arrow: '<path d="M4 12h15m-6-5 6 5-6 5"/>',
+  headphones: '<path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="4" y="12" width="4" height="7" rx="1"/><rect x="16" y="12" width="4" height="7" rx="1"/>',
+  fullscreen: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
+  exhibit: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="m10 3-.6 2.4-2 .9-2.2-.9-2 3.5L5 10.5v3l-1.8 1.6 2 3.5 2.2-.9 2 .9.6 2.4h4l.6-2.4 2-.9 2.2.9 2-3.5-1.8-1.6v-3l1.8-1.6-2-3.5-2.2.9-2-.9L14 3z"/>',
+  wave: '<path d="M2 12h3l2-5 4 10 3-13 3 8h5"/>',
+  sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#111"/><circle cx="15" cy="17" r="2" fill="#111"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  capture: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3"/>',
+  reset: '<path d="M3 4v6h6M4 10a8 8 0 1 1 1 7"/>',
+  eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor"/>'
+}
+
+export const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">' + glyphs[name] + '</svg>'

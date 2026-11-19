@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.npm-fetch/
+.qa/
+Parker_Smith_Final_01.zip
