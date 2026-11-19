@@ -3,18 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050505">
-  <meta name="description" content="A browser-based audiovisual installation by Parker Smith.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23050505'/%3E%3Cpath d='M2 12h3l2-5 3 10 3-14 3 17 3-8h3' fill='none' stroke='%23ff714b' stroke-width='1.5'/%3E%3C/svg%3E">
-  <title>Seeing Sound — Parker Smith</title>
+  <meta name="theme-color" content="#050508">
+  <meta name="description" content="SONICWAVE. Where Sound Takes Shape. An interactive audiovisual installation by Parker Smith.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23050508'/%3E%3Cpath d='M2 12h3l2-5 3 10 3-14 3 17 3-8h3' fill='none' stroke='%236cf5ff' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/styles.css">
+  <title>SONICWAVE — Where Sound Takes Shape</title>
 </head>
 <body>
-  <main id="installation">
+  <section id="startup" aria-live="polite">
+    <strong>SONICWAVE</strong>
+    <p id="startup-status">Loading the installation…</p>
+    <noscript><p>Enable JavaScript to launch the artwork.</p></noscript>
+  </section>
+  <main id="installation" hidden>
     <div id="art" aria-hidden="true"></div>
     <div class="vignette" aria-hidden="true"></div>
     <header class="masthead chrome">
-      <button class="wordmark" id="home" aria-label="Seeing Sound home">
-        <span data-icon="mark"></span><span>SEEING<span class="brand-accent">/</span>SOUND</span>
+      <button class="wordmark" id="home" aria-label="SonicWave home">
+        <span data-icon="mark"></span><span>SONIC<span class="brand-accent">WAVE</span></span>
       </button>
       <div class="header-actions">
         <button id="exhibit" class="quiet"><span data-icon="exhibit"></span><span>Exhibition</span></button>
@@ -25,17 +31,16 @@
 
     <section class="intro" id="intro" aria-labelledby="title">
       <div class="intro-copy">
-        <p class="eyebrow"><span></span> AUDIOVISUAL INSTALLATION <span></span></p>
-        <h1 id="title">SEEING<span>SOUND</span></h1>
-        <p class="subtitle">An exploration of sound, shape, and perception.</p>
-        <p class="statement">Sound is invisible. Its impact is not.</p>
+        <h1 id="title">SONIC<span>WAVE</span></h1>
+        <p class="subtitle">Where Sound Takes Shape.</p>
+        <p class="statement">Experience the invisible. Transform sound into living geometry, luminous particles, and evolving digital worlds.</p>
       </div>
       <div class="source-actions">
         <button id="intro-demo" class="source primary"><span data-icon="play"></span>Explore Demo<span data-icon="arrow"></span></button>
         <button id="intro-mic" class="source"><span data-icon="mic"></span>Use Microphone</button>
         <button id="intro-upload" class="source"><span data-icon="upload"></span>Upload Audio</button>
       </div>
-      <p class="headphones"><span data-icon="headphones"></span> Use headphones for the best experience.</p>
+      <p class="headphones">An interactive audiovisual art experience.</p>
     </section>
 
     <section class="live chrome" id="live" aria-label="Installation controls" hidden>
@@ -103,6 +108,18 @@
     <div id="exhibit-title" class="exhibit-title" hidden></div>
     <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
   </main>
-  <script type="module" src="/src/main.js"></script>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('startup-status').textContent = 'Start SonicWave over HTTP. In the project folder run npm ci, then npm run dev, and open the localhost URL.';
+    }
+  </script>
+  <script type="module">
+    if (location.protocol !== 'file:') {
+      import('./src/main.js').catch(error => {
+        document.getElementById('startup-status').textContent = 'SonicWave could not load. Start the Vite server or serve the complete dist folder over HTTP.';
+        console.error(error);
+      });
+    }
+  </script>
 </body>
 </html>

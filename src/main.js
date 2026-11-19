@@ -1,4 +1,3 @@
-import './styles.css'
 import { AudioEngine, soundscapes } from './audio.js'
 import { mountArt, palettes, scenes } from './art.js'
 import { icon } from './icons.js'
@@ -8,7 +7,7 @@ const root = el('installation')
 const audio = new AudioEngine()
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const state = {
-  started: false, mode: 0, palette: 'Ember', quality: 'Auto', intensity: 1, sensitivity: 1,
+  started: false, mode: 0, palette: 'Ultraviolet', quality: 'Auto', intensity: 1, sensitivity: 1,
   particles: true, glow: true, auto: true, trails: false, reduced: motion.matches,
   pointerX: 0, pointerY: 0, dragX: 0, dragY: 0, zoom: 1, reset: 0
 }
@@ -21,6 +20,17 @@ let noticeTimeout
 let titleTimeout
 let request = 0
 let lastUpdate = 0
+let idleTimeout
+
+function wakeControls() {
+  root.classList.remove('idle')
+  clearTimeout(idleTimeout)
+  if (!state.started || concealed || state.reduced || !el('preferences').hidden) return
+  idleTimeout = setTimeout(() => {
+    if (!el('preferences').hidden || root.querySelector(':focus-visible') || !el('error').hidden) return
+    root.classList.add('idle')
+  }, 8500)
+}
 
 for (const item of document.querySelectorAll('[data-icon]')) item.innerHTML = icon(item.dataset.icon)
 for (const name of soundscapes) el('soundscape').add(new Option(name, name))
@@ -29,7 +39,9 @@ const modeButtons = scenes.map(([name], i) => {
   const button = document.createElement('button')
   const number = document.createElement('span')
   number.textContent = String(i + 1).padStart(2, '0')
-  button.append(number, name)
+  const symbol = document.createElement('i')
+  symbol.innerHTML = icon(['organism', 'universe', 'flow', 'chaos', 'bloom'][i])
+  button.append(symbol, number, name)
   button.title = name + ' (' + (i + 1) + ')'
   button.addEventListener('click', () => setMode(i))
   el('mode-picker').append(button)
@@ -88,6 +100,7 @@ function showStudio(started) {
   root.classList.toggle('started', started)
   el('intro').hidden = started
   el('live').hidden = !started
+  wakeControls()
 }
 
 async function select(mode, value) {
@@ -140,6 +153,7 @@ function settings(open) {
   el('settings').setAttribute('aria-expanded', String(open))
   if (open) el('close-settings').focus()
   else if (el('preferences').contains(document.activeElement)) el('settings').focus()
+  wakeControls()
 }
 
 function hideControls(hidden) {
@@ -152,6 +166,7 @@ function hideControls(hidden) {
   if (concealed) el(exhibition ? 'exit-exhibit' : 'restore').focus({ preventScroll: true })
   else if (state.started) modeButtons[state.mode].focus({ preventScroll: true })
   sync()
+  wakeControls()
 }
 
 function fullscreen() {
@@ -202,6 +217,7 @@ function resetVisuals() {
 
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
 function updateFrame(signal) {
+  if (!el('startup').hidden) el('startup').hidden = true
   const now = performance.now()
   if (now - lastUpdate < 55 || !state.started || concealed) return
   lastUpdate = now
@@ -224,7 +240,7 @@ function capture() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'Seeing-Sound-' + scenes[state.mode][0].toLowerCase().replaceAll(' ', '-') + '.png'
+    link.download = 'SonicWave-' + scenes[state.mode][0].toLowerCase().replaceAll(' ', '-') + '.png'
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   })
@@ -275,6 +291,7 @@ document.addEventListener('fullscreenchange', () => {
 })
 
 window.addEventListener('keydown', event => {
+  wakeControls()
   if (event.key === 'Escape') {
     if (exhibition) endExhibition()
     else if (!el('preferences').hidden) settings(false)
@@ -290,6 +307,9 @@ window.addEventListener('keydown', event => {
   else if (key === 'h' && state.started && !exhibition) hideControls(!concealed)
   else if (key === 'r') resetVisuals()
 })
+root.addEventListener('pointermove', wakeControls, { passive: true })
+root.addEventListener('pointerdown', wakeControls, { passive: true })
+root.addEventListener('focusin', wakeControls)
 
 let drag = null
 const surface = el('art')

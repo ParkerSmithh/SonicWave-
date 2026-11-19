@@ -16,7 +16,8 @@ The audio engine routes demo oscillators and decoded files to a shared playback 
 - The initial browser pass captured the opening composition on desktop and mobile and checked each scene in isolation. The warm opening palette and large cream title frame the wire sculpture as an exhibit, while the live view gives the sculpture more space.
 - The PNG test timed out even though the artwork was visible. Inspecting the DOM showed p5 had mounted the canvas outside the artwork container. Explicitly parenting the canvas fixed the export lookup and put the image inside the intended pointer and overlay layers.
 - Framerate-based detail control changes geometry density when the browser consistently misses its frame budget. Quality can also be set manually, and reduced motion slows procedural movement and suppresses camera kicks.
-- The default palette stays warm to give the different forms a visual connection. Three-dimensional depth comes from the perspective projection and layered lines, which work without a WebGL context.
+- Opening the source HTML directly reproduced the white page in Edge. The absolute module URL resolved to the drive root and the browser blocked the request under `file://`. Since the module imported the stylesheet and created the canvas, neither loaded. The repair gives the shell its own stylesheet and a startup screen that explains how to launch the project over HTTP.
+- The redesign moved the title to the left and the sculpture to the right on desktop, then stacked them on mobile. The cyan and violet palette links the five scenes. Graded wire highlights, longer particle streaks, filled ribbon surfaces, and orbit rings give the forms different treatments. Three-dimensional depth comes from perspective projection and layered lines on a p5 Canvas 2D surface.
 
 ## Reflection
 

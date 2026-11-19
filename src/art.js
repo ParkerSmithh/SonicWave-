@@ -5,6 +5,7 @@ export const scenes = [
   ['Geometric Chaos', 'Structure'], ['Sound Bloom', 'Growth']
 ]
 export const palettes = {
+  Ultraviolet: ['#7660ff', '#45edff', '#e2faff', '#e147c4'],
   Ember: ['#ff5730', '#ff9d63', '#ffe2bc', '#8f2521'],
   'Neon Dreams': ['#aa52ff', '#4affed', '#ff69d6', '#3122bc'],
   'Solar Flare': ['#ffac46', '#ff6423', '#fff2c9', '#c72d43'],
@@ -63,13 +64,16 @@ function organism(ctx, project, radius, t, a, colors, config, quality) {
       strand.push(point)
     }
     strands.push(strand)
-    ctx.strokeStyle = ink(j % 9 < 2 ? bright : primary, 0.14 + 0.11 * sin(j * 0.26) + a.level * 0.12)
-    ctx.lineWidth = j % 9 < 2 ? 0.79 : 0.52
+    const accent = j % 17 < 4
+    const phase = 0.5 + 0.5 * sin(j * 0.09 + t * 0.45)
+    const thread = (accent ? bright : primary).map((channel, k) => Math.round(mix(channel, dark[k], phase * (accent ? 0.17 : 0.50))))
+    ctx.strokeStyle = ink(thread, 0.18 + phase * 0.14 + a.level * 0.18)
+    ctx.lineWidth = accent ? 0.89 : 0.59
     path(ctx, strand, true)
     ctx.stroke()
   }
-  for (let i = 0; i < strands[0].length; i += 5) {
-    ctx.strokeStyle = ink(i % 4 ? dark : bright, 0.12)
+  for (let i = 0; i < strands[0].length; i += 4) {
+    ctx.strokeStyle = ink(i % 12 ? dark : bright, i % 12 ? 0.12 : 0.30)
     ctx.lineWidth = 0.62
     path(ctx, strands.map(strand => strand[i]))
     ctx.stroke()
@@ -96,12 +100,13 @@ function universe(ctx, project, radius, t, a, colors, config, quality) {
     for (let i = group; i < limit; i += 4) {
       const [u, v, w, grain, arm] = particles[i]
       const branch = Math.floor(arm * 4)
-      const orbit = (0.08 + u ** 0.85 * 1.82) * radius * (1 - a.bass * 0.31 + a.beat * (0.09 + u * 0.25))
+      const orbit = (0.04 + u ** 0.94 * 1.88) * radius * (1 - a.bass * 0.39 + a.beat * (0.09 + u * 0.32))
       const theta = branch * TAU / 4 + u * (5.4 + a.mid * 1.5) + t * (0.14 + 0.22 * (1 - u)) + (v - 0.5) * (0.26 + u * 0.81)
       const y = (w - 0.5) * radius * (0.11 + u * 0.73) + sin(theta * 2 + t) * radius * (0.055 + a.mid * 0.1)
       const [x, sy, depth] = project(cos(theta) * orbit, y, sin(theta) * orbit)
       const size = (0.65 + grain ** 6 * 2 + a.high * 1.5) * (1 + depth * 0.27)
-      ctx.rect(x, sy, size * (1 + a.beat * 0.75), size)
+      const stretch = group === 1 ? size * (1.9 + a.mid * 4) : size * (1 + a.beat * 0.75)
+      ctx.rect(x, sy, stretch, size)
     }
     ctx.fill()
   }
@@ -118,6 +123,7 @@ function universe(ctx, project, radius, t, a, colors, config, quality) {
 function flow(ctx, project, radius, t, a, colors, config, quality) {
   const lines = Math.round(26 * quality)
   for (let ribbon = 0; ribbon < 5; ribbon++) {
+    const edges = []
     for (let line = 0; line < lines; line++) {
       const strand = []
       for (let i = 0; i < 104; i++) {
@@ -140,12 +146,21 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
       ctx.strokeStyle = grad
       ctx.lineWidth = line % 7 === 0 ? 1.2 : 0.52
       ctx.stroke()
+      if (line === 0 || line === lines - 1) edges.push(strand)
       if (config.particles && line % 5 === 0) {
         const [x, y] = strand[Math.floor(((t * 12 + ribbon * 23 + line * 3) % 104 + 104) % 104)]
         ctx.fillStyle = ink(colors[2], 0.42 + a.high * 0.4)
         ctx.fillRect(x, y, 1.4, 1.4)
       }
     }
+    path(ctx, edges[0].concat(edges[1].slice().reverse()), true)
+    const wash = ctx.createLinearGradient(edges[0][0][0], 0, edges[0].at(-1)[0] + 0.001, 0)
+    wash.addColorStop(0, ink(colors[3], 0))
+    wash.addColorStop(0.34, ink(colors[ribbon % 4], 0.045 + a.level * 0.10))
+    wash.addColorStop(0.7, ink(colors[(ribbon + 1) % 4], 0.07 + a.high * 0.12))
+    wash.addColorStop(1, ink(colors[2], 0))
+    ctx.fillStyle = wash
+    ctx.fill()
   }
 }
 
@@ -156,6 +171,17 @@ const solids = [
 ]
 
 function chaos(ctx, project, radius, t, a, colors, config, quality) {
+  for (let ring = 0; ring < 5; ring++) {
+    const points = Array.from({ length: 96 }, (_, i) => {
+      const angle = i / 95 * TAU + t * 0.12
+      const orbit = radius * (0.44 + ring * 0.19 + a.beat * 0.2)
+      return project(cos(angle) * orbit, sin(angle * 2 + ring) * radius * (0.15 + a.mid * 0.25), sin(angle) * orbit)
+    })
+    path(ctx, points, true)
+    ctx.strokeStyle = ink(colors[ring % 4], 0.19 + a.high * 0.32)
+    ctx.lineWidth = ring % 2 ? 1 : 0.65
+    ctx.stroke()
+  }
   const limit = Math.round((config.particles ? 420 : 125) * quality)
   for (let i = 0; i < limit; i++) {
     const [u, v, w, grain, arm] = particles[i]
@@ -198,7 +224,7 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
           const u = i / 55
           const widening = sin(PI * u) ** 1.45
           const theta = angle + u * (0.45 + 0.29 * sin(t * 0.41 + layer)) + edge * widening * (0.33 + a.mid * 0.23)
-          const r = scale * (0.045 + u * (0.92 - Math.abs(edge) * 0.17) + sin(u * 55 - t * 3) * 0.017 * a.high)
+          const r = scale * (0.045 + u * (0.92 - Math.abs(edge) * 0.17) + sin(u * 55 - t * 3) * 0.027 * a.high)
           const z = (sin(u * PI * 1.5 + layer * 0.3) * 0.19 + layer * 0.045) * scale
           points.push(project(cos(theta) * r, sin(theta) * r, z))
         }
@@ -243,11 +269,13 @@ export function mountArt(target, state, audio, onFrame) {
   let average = 16.7
   let reset = -1
   const camera = { x: 0, y: 0, zoom: 1 }
-  const palette = palettes.Ember.map(rgb)
+  const palette = palettes[state.palette].map(rgb)
+  let layout = 0
   const density = () => state.quality === 'High' ? Math.min(2, devicePixelRatio) : Math.min(1.35, devicePixelRatio)
 
   instance = new p5(p => {
     p.setup = () => {
+      target.closest('main').hidden = false
       p.pixelDensity(density())
       const canvas = p.createCanvas(target.clientWidth, target.clientHeight)
       canvas.parent(target)
@@ -291,22 +319,24 @@ export function mountArt(target, state, audio, onFrame) {
       const ctx = p.drawingContext
       const { width, height } = p
       const home = !state.started
-      const cx = width * 0.5
-      const cy = height * (home ? (width > 740 ? 0.465 : 0.38) : 0.49)
-      const radius = Math.min(width * (home && width <= 740 ? 0.42 : 0.33), height * (home ? 0.355 : 0.385))
+      const wide = width >= 860
+      layout = mix(layout, home ? 0 : 1, 1 - Math.exp(-realDt * (state.reduced ? 25 : 4.8)))
+      const cx = width * mix(wide ? 0.72 : 0.50, 0.50, layout)
+      const cy = height * mix(wide ? 0.49 : 0.32, 0.47, layout)
+      const radius = Math.min(width * mix(wide ? 0.247 : 0.37, 0.35, layout), height * mix(wide ? 0.395 : 0.25, 0.37, layout))
       const ease = 1 - Math.exp(-realDt * 5)
       camera.x = mix(camera.x, state.dragX + (state.reduced ? 0 : state.pointerX * 0.14), ease)
       camera.y = mix(camera.y, state.dragY + (state.reduced ? 0 : state.pointerY * 0.13), ease)
       camera.zoom = mix(camera.zoom, state.zoom * (1 + (state.auto && !state.reduced ? art.bass * 0.075 : 0)), ease)
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
-      ctx.fillStyle = state.trails && !home && !state.reduced ? 'rgba(5,5,5,0.39)' : '#050505'
+      ctx.fillStyle = state.trails && !home && !state.reduced ? 'rgba(5,5,8,0.39)' : '#050508'
       ctx.fillRect(0, 0, width, height)
 
       if (state.glow) {
         const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8)
-        field.addColorStop(0, ink(tuned[3], 0.25 + art.level * 0.17))
-        field.addColorStop(0.55, ink(tuned[0], 0.055 + art.level * 0.045))
+        field.addColorStop(0, ink(tuned[3], 0.15 + art.level * 0.12))
+        field.addColorStop(0.48, ink(tuned[0], 0.14 + art.level * 0.08))
         field.addColorStop(1, ink(tuned[3], 0))
         ctx.fillStyle = field
         ctx.fillRect(0, 0, width, height)
