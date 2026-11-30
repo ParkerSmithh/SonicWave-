@@ -84,3 +84,11 @@ A separate Edge soak ran for 1,200 seconds and made 530 manual scene switches, i
 I removed the earlier webcam and hand-tracking experiment from the final design, including MediaPipe and its bundled model. Sound drives the visuals through the existing audio-analysis engine. Pointer and keyboard controls stay available for shaping the art and navigating the exhibition. Only the explicit microphone action requests access to an input device.
 
 The final Edge checks covered all ten scenes, the four transition styles, mobile Studio, presets, Composer, Gallery, PNG and WebM export, and both timed Guided Exhibition cuts. Instrumented runs observed no device request in these flows. Selecting Mic requested audio only. A simulated microphone produced analyser activity, its track ended on Stop, and the denial flow returned to demo playback. Generated WAV, MP3, and AAC/M4A files played successfully. A physical microphone was outside this verification.
+
+### Dynamic color study
+
+The new color engine maps normalized bass, mids, treble, spectral centroid, and overall level to four palette roles. Scene-specific hue offsets let one role act as a particle family in Particle Universe, a ribbon in Frequency Flow, or a layer of terrain in Sound Landscape. I varied the tint across individual solid forms and Bloom petals, and blended the terrain palette with depth. The values reach the existing drawing code, so lighting and shape details respond before the canvas is drawn.
+
+The engine smooths frequency changes, caps beat accents and limits how far the RGB channels move per frame. Guided Exhibition anchors that movement to five chapter palettes. Sound Painting renders each stroke into a persistent bitmap at the time it is drawn, so the palette in later music can add contrast to existing marks.
+
+Edge tests played 90 Hz, 1400 Hz, and 6200 Hz WAV tones. The captured key-light colors were red, blue, and cyan respectively. I captured all ten scenes and checked the five color modes and preset restoration. A paused transparent painting exported byte-for-byte identically after a palette change. Resuming added new color, and a decoded WebM frame retained the selected Ember palette. The 90-second Guided Exhibition showed all five chapter grades. A 120-second scene-switching run completed 66 manual switches, with one canvas and one AudioContext at each sample.

@@ -31,6 +31,16 @@ Opening either HTML file directly from Explorer uses `file://`, where browsers r
 - **Visual Echoes** leave fading beat polygons and treble sparks. Turn them on in Light & motion and adjust duration and intensity.
 - **Presets** apply coordinated changes across color, motion, and detail. Choose Ethereal, Neon Pulse, Cosmic, Minimal, or Overdrive. Save named settings in the current browser, load them from the same menu, delete them, or restore defaults. Presets store settings only.
 
+## Color in Studio
+
+Under **Light & motion → Color**, **Audio Reactive** is the default. Bass warms the key light, mids move the secondary color through blues, violets, and greens, and treble adds cyan, gold, or white highlights. Spectral centroid influences the hue balance. Quiet passages desaturate and cool the artwork. Beats briefly tint the materials and send color along the tunnel rings, with limits on brightness and the rate of change.
+
+**Smooth Spectrum** sweeps around the color wheel slowly. **Mood Adaptive** spreads complementary tones as the music grows more energetic. **Custom Palette** holds an existing palette, and **Monochrome** shades one color you choose. Settings also offers a quick shortcut to select a fixed palette.
+
+Adjust change speed, saturation, brightness, variety, and beat color response. **Reduced flashing** turns off beat-driven color accents and slows changes. Save these choices in a Studio preset or use **Defaults** to return to Audio Reactive. Older presets with a named palette retain that palette.
+
+Sound Painting records each stroke in its current colors. A shift in the music changes the ink added afterward. Guided Exhibition uses a separate chapter progression from cool blue through warm Energy and turquoise Transformation, then multicolored Creation and a cool Resolution.
+
 ## Creative tools
 
 - **Sound Composer.** Write a 16-step pattern for bass, percussion, pad, and melody. Adjust tempo, mute or solo instruments, and save or load patterns in this browser. The composer uses the same audio and analysis path as demos and files. Enable instrument mapping to send timed note events to scale, pulses, motion, and detail.

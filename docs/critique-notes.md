@@ -20,3 +20,5 @@
 ## SonicWave 3.1 critique
 
 The guided work follows a pulse through movement and making, then returns to stillness. Use the four-minute version for an uninterrupted viewing. Use the 90-second version if the class needs time for comparison or discussion. Pause after the ending, then show the saved guided painting as the object that remains from that specific playback. The [presentation notes](presentation.md) include brief lines to introduce each part.
+
+Try a bass-heavy passage followed by a brighter section in Sound Painting. Pause the brush and look for where later colors meet the earlier strokes. Ask whether the color boundary makes the change in the music easier to remember.

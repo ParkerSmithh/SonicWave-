@@ -1,6 +1,9 @@
-import { transitionStyles, defaults, ranges, presets, palettes, scenes, cleanSettings, readPresets } from './studio-settings.js'
+import { colorModes, transitionStyles, defaults, ranges, presets, palettes, scenes, cleanSettings, readPresets } from './studio-settings.js'
 
 const labels = {
+  colorMode: 'Color mode', colorSpeed: 'Color change speed', colorSaturation: 'Saturation',
+  colorBrightness: 'Brightness', colorVariety: 'Color variety', beatColor: 'Beat color response',
+  monoColor: 'Monochrome color', reducedFlashing: 'Reduced flashing',
   transitionStyle: 'Transition style', transitionDuration: 'Transition duration', transitionIntensity: 'Transition response',
   travel: 'Travel speed', freeFlight: 'Free flight', liquidFlow: 'Flow intensity', flyover: 'Cinematic flyover',
   echoes: 'Visual Echoes', echoDuration: 'Echo duration', echoIntensity: 'Echo intensity',
@@ -21,7 +24,7 @@ function control(key, options) {
   else if (ranges[key]) {
     const [min, max, step = 0.05] = ranges[key]
     Object.assign(input, { type: 'range', min, max, step })
-  } else input.type = 'checkbox'
+  } else input.type = key === 'monoColor' ? 'color' : 'checkbox'
   row.className = 'studio-field'
   row.append(label, input)
   return [row, input]
@@ -36,12 +39,15 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
   const inputs = new Map()
   const left = get('studio-scene-fields')
   const right = get('studio-look-fields')
+  const color = get('studio-color-fields')
   const order = [
+    [color, 'colorMode', colorModes], [color, 'palette', Object.keys(palettes)], [color, 'monoColor'],
+    ...['colorSpeed', 'colorSaturation', 'colorBrightness', 'colorVariety', 'beatColor', 'reducedFlashing'].map(key => [color, key]),
     [left, 'sculpt'], [left, 'sculpture', ['Neural', 'Crystal', 'Fluid']], [left, 'symmetry'], [left, 'fractalSymmetry'],
     [left, 'travel'], [left, 'freeFlight'], [left, 'liquidFlow'], [left, 'flyover'], [left, 'rotation'], [left, 'zoomDepth'], [left, 'interaction'], [left, 'force'],
     [document.querySelector('#transition-fields'), 'transitionStyle', transitionStyles],
     ...['transitionDuration', 'transitionIntensity'].map(key => [document.querySelector('#transition-fields'), key]),
-    [right, 'palette', Object.keys(palettes)], [right, 'quality', ['Auto', 'High', 'Low']],
+    [right, 'quality', ['Auto', 'High', 'Low']],
     ...['sensitivity', 'intensity', 'bass', 'mid', 'high', 'complexity', 'density', 'glowStrength', 'auto', 'cameraMotion', 'echoes', 'echoDuration', 'echoIntensity'].map(key => [right, key])
   ]
   for (const [parent, key, options] of order) {
@@ -122,7 +128,10 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
     const landscape = state.mode === 9
     const interactive = painting || particles || liquid
     const camera = !painting && !fractal && !liquid
+    const dynamic = !['Custom Palette', 'Monochrome'].includes(state.colorMode)
     const visibility = {
+      palette: state.colorMode === 'Custom Palette', monoColor: state.colorMode === 'Monochrome',
+      colorVariety: dynamic, beatColor: dynamic && !state.reducedFlashing,
       sculpt: organism, sculpture: organism && state.sculpt,
       symmetry: painting, fractalSymmetry: fractal, rotation: fractal, zoomDepth: fractal,
       travel: tunnel, freeFlight: tunnel, liquidFlow: liquid, flyover: landscape,

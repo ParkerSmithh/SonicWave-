@@ -19,15 +19,19 @@ export const palettes = {
 
 export const transitionStyles = ['Automatic', 'Dissolve', 'Wave', 'Morph', 'Portal']
 
+export const colorModes = ['Audio Reactive', 'Smooth Spectrum', 'Mood Adaptive', 'Custom Palette', 'Monochrome']
+
 export const ranges = {
+  colorSpeed: [.25, 2.5], colorSaturation: [0, 1.5], colorBrightness: [.45, 1.35], colorVariety: [0, 1.5], beatColor: [0, 1.5],
   transitionDuration: [.5, 3], transitionIntensity: [0, 1.5],
   travel: [0, 2.5], liquidFlow: [0.15, 2], echoDuration: [0.5, 6], echoIntensity: [0.1, 1],
   intensity: [0.25, 1.8], sensitivity: [0.25, 2.8], bass: [0, 2], mid: [0, 2], high: [0, 2],
   density: [0.15, 1], glowStrength: [0, 1.5], complexity: [0.2, 1],
   force: [0.1, 2], symmetry: [1, 12, 1], fractalSymmetry: [2, 12, 1], rotation: [-1, 1], zoomDepth: [0.5, 2], cameraMotion: [0, 2]
 }
-const options = { transitionStyle: transitionStyles, palette: Object.keys(palettes), quality: ['Auto', 'High', 'Low'], sculpture: ['Neural', 'Crystal', 'Fluid'] }
+const options = { colorMode: colorModes, transitionStyle: transitionStyles, palette: Object.keys(palettes), quality: ['Auto', 'High', 'Low'], sculpture: ['Neural', 'Crystal', 'Fluid'] }
 export const defaults = {
+  colorMode: 'Audio Reactive', colorSpeed: 1, colorSaturation: 1, colorBrightness: 1, colorVariety: 1, beatColor: .8, monoColor: '#7bedff', reducedFlashing: false,
   transitionStyle: 'Automatic', transitionDuration: 1.55, transitionIntensity: .85,
   travel: 1, freeFlight: false, liquidFlow: 1, flyover: false, echoes: false, echoDuration: 2.5, echoIntensity: 0.45,
   palette: 'Ultraviolet', quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
@@ -51,10 +55,13 @@ export function cleanSettings(input) {
     if (ranges[key] && Number.isFinite(value)) {
       const [min, max, step] = ranges[key]
       result[key] = Math.min(max, Math.max(min, step ? Math.round(value) : value))
+    } else if (key === 'monoColor' && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) {
+      result[key] = value.toLowerCase()
     } else if (options[key]?.includes(value) || (typeof fallback === 'boolean' && typeof value === 'boolean')) {
       result[key] = value
     }
   }
+  if (input?.colorMode === undefined && Object.hasOwn(palettes, input?.palette ?? '')) result.colorMode = 'Custom Palette'
   return result
 }
 

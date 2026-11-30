@@ -18,6 +18,7 @@ export function tunnel(ctx, view, t, a, colors, s, quality) {
   ctx.save()
   ctx.lineJoin = 'round'
   const index = Math.floor(phase)
+  const rimTone = [0, 0, 0]
   for (let layer = count; layer >= 0; layer--) {
     const z = layer + 1 - (phase - index)
     const id = layer + index
@@ -33,7 +34,10 @@ export function tunnel(ctx, view, t, a, colors, s, quality) {
       return [x + cos(theta) * rr, y + sin(theta) * rr]
     })
     const alpha = Math.min(1, z / 2) * Math.max(0, 1 - z / (count + 3)) ** 1.45
-    const color = colors[wrap(Math.floor(id / 3), 4)]
+    const baseColor = colors[wrap(Math.floor(id / 3), 4)]
+    const flash = Math.min(.65, ripple * a.colorPulse * 1.8)
+    for (let c = 0; c < 3; c++) rimTone[c] = Math.round(baseColor[c] + (colors[2][c] - baseColor[c]) * flash)
+    const color = rimTone
     ctx.beginPath()
     vertices.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))
     ctx.closePath()
@@ -177,6 +181,7 @@ export function landscape(ctx, view, t, a, colors, s, quality) {
   ctx.fillStyle = haze
   ctx.fillRect(0, 0, width, height)
   let prior
+  const elevationTone = [0, 0, 0]
   for (let j = rows; j >= 0; j--) {
     const z = .55 + j / rows * 7.7
     const perspective = 1.5 / z * s.zoom
@@ -190,7 +195,9 @@ export function landscape(ctx, view, t, a, colors, s, quality) {
     ctx.beginPath()
     row.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
     ctx.lineWidth = .63 + fog * .49
-    ctx.strokeStyle = ink(colors[j % 7 === 0 ? 2 : j % 2], .12 + fog * .64)
+    const tint = 1 - j / rows
+    for (let c = 0; c < 3; c++) elevationTone[c] = Math.round(colors[0][c] + (colors[1][c] - colors[0][c]) * tint)
+    ctx.strokeStyle = ink(j % 7 === 0 ? colors[2] : elevationTone, .12 + fog * .64)
     ctx.stroke()
     if (prior) {
       ctx.beginPath()

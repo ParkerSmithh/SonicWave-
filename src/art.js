@@ -1,13 +1,13 @@
 import { SceneTransition } from './transitions.js'
 
 import { tunnel, Liquid, landscape, Echoes } from './worlds.js'
-import { defaults, palettes } from './studio-settings.js'
+import { ColorEngine } from './colors.js'
+import { defaults } from './studio-settings.js'
 import { Painting, fractal, sculpture, makeLayer, ink } from './studio-art.js'
 
 const TAU = Math.PI * 2
 const { sin, cos, PI } = Math
 const mix = (a, b, t) => a + (b - a) * t
-const rgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
 
 let seed = 733
 function random() {
@@ -215,6 +215,7 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
     ctx.stroke()
   }
   const limit = Math.round((config.particles ? 420 : 125) * quality)
+  const facet = [0, 0, 0]
   for (let i = 0; i < limit; i++) {
     const [u, v, w, grain, arm] = particles[i]
     const band = i % 3
@@ -235,7 +236,9 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
       ctx.moveTo(vertices[from][0], vertices[from][1])
       ctx.lineTo(vertices[to][0], vertices[to][1])
     }
-    ctx.strokeStyle = ink(colors[band], 0.21 + grain * 0.46 + response * 0.22)
+    const tint = .18 + .52 * u * w
+    for (let c = 0; c < 3; c++) facet[c] = Math.round(mix(colors[band][c], colors[(band + 1) % 4][c], tint))
+    ctx.strokeStyle = ink(facet, .21 + grain * .46 + response * .22)
     ctx.lineWidth = 0.55 + grain * 0.63
     ctx.stroke()
   }
@@ -246,8 +249,11 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
   const rotation = t * 0.075
   for (let layer = 0; layer < 5; layer++) {
     const petals = [11, 11, 8, 8, 5][layer]
+    const petalColor = [0, 0, 0]
     const scale = radius * (1.29 - layer * 0.2) * (1 + a.bass * 0.35)
     for (let petal = 0; petal < petals; petal++) {
+      const tint = (.5 + .5 * sin(petal / petals * TAU + rotation * 2)) * .55
+      for (let c = 0; c < 3; c++) petalColor[c] = Math.round(mix(colors[layer % 4][c], colors[(layer + 1) % 4][c], tint))
       const angle = petal * TAU / petals + rotation * (layer % 2 ? -0.6 : 1) + layer * 0.33
       for (let vein = 0; vein < strands; vein++) {
         const points = []
@@ -261,7 +267,7 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
           points.push(project(cos(theta) * r, sin(theta) * r, z))
         }
         path(ctx, points)
-        ctx.strokeStyle = ink(colors[layer % 4], (vein % 5 === 0 ? 0.58 : 0.21) + a.level * 0.13)
+        ctx.strokeStyle = ink(petalColor, (vein % 5 === 0 ? 0.58 : 0.21) + a.level * 0.13)
         ctx.lineWidth = vein % 5 === 0 ? 0.85 : 0.48
         ctx.stroke()
         if (config.particles && vein % 3 === 0) {
@@ -311,7 +317,7 @@ export function mountArt(target, state, audio, onFrame) {
   let average = 16.7
   let reset = -1
   const camera = { x: 0, y: 0, zoom: 1 }
-  const palette = palettes[state.palette].map(rgb)
+  const palette = new ColorEngine()
   let layout = 0
   const density = () => state.quality === 'Low' ? 1 : state.quality === 'High' ? Math.min(2, devicePixelRatio) : Math.min(1.35, devicePixelRatio)
 
@@ -341,7 +347,7 @@ export function mountArt(target, state, audio, onFrame) {
     }
     const detail = state.quality === 'Low' ? 0.48 : state.quality === 'High' ? 1 : quality
     const guided = state.guided
-    const config = guided ? { ...defaults, reduced: state.reduced, exhibition: true, glowStrength: guided.glow } : state
+    const config = guided ? { ...defaults, reduced: state.reduced, reducedFlashing: state.reducedFlashing, exhibition: true, glowStrength: guided.glow } : state
     const a = audio.frame(now / 1000, config.sensitivity, realDt)
     if (state.reset !== reset) {
       reset = state.reset
@@ -365,10 +371,7 @@ export function mountArt(target, state, audio, onFrame) {
       canvas.height = pixelHeight
     }
     ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0)
-    const colors = palettes[guided?.palette ?? state.palette].map(rgb)
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) palette[i][j] = mix(palette[i][j], colors[i][j], realDt * 4)
-    const tuned = palette.map(color => color.map(channel => Math.round(channel)))
-    tuned[0] = tuned[0].map((value, channel) => Math.round(mix(value, tuned[1][channel], a.centroid * 0.55)))
+    const tuned = palette.update(a, config, state.mode, guided?.chapter, frozen ? 0 : realDt)
     const scheduled = audio.composition.mapped ? audio.composerFrame()?.pulse : null
     const cue = guided ? { camera: guided.camera } : state.cue
     const cueAge = guided ? guided.progress : cue ? Math.min(1, (performance.now() - cue.from) / (cue.seconds * 1000)) : 0
@@ -384,6 +387,8 @@ export function mountArt(target, state, audio, onFrame) {
         art.mid = Math.max(art.mid, scheduled[2] * .66)
         art.high = Math.max(art.high, scheduled[3] * .78)
       }
+      const fixedColor = config.colorMode === 'Custom Palette' || config.colorMode === 'Monochrome'
+      art.colorPulse = fixedColor ? 0 : palette.pulse
       art.air = a.air
       if (state.reduced) art.beat *= 0.2
     }
@@ -404,7 +409,7 @@ export function mountArt(target, state, audio, onFrame) {
     ctx.fillStyle = config.trails && !home && !state.reduced ? 'rgba(5,5,8,0.39)' : '#050508'
     ctx.fillRect(0, 0, width, height)
 
-    const glow = config.glowStrength
+    const glow = config.glowStrength * (state.reducedFlashing ? .75 : 1)
     if (config.glow && glow > 0) {
       const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8)
       field.addColorStop(0, ink(tuned[3], (0.15 + art.level * 0.12) * glow))

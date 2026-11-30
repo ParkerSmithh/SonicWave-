@@ -427,6 +427,7 @@ el('soundscape').addEventListener('change', event => select('demo', event.curren
 el('reduced').checked = state.reduced
 for (const name of ['palette', 'quality', 'particles', 'glow', 'auto', 'trails', 'reduced', 'intensity', 'sensitivity']) {
   el(name).addEventListener('input', ({ currentTarget: control }) => {
+    if (name === 'palette') state.colorMode = 'Custom Palette'
     state[name] = control.type === 'checkbox' ? control.checked : control.type === 'range' ? +control.value : control.value
     studio.sync()
   })

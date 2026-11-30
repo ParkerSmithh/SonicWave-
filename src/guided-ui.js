@@ -2,11 +2,11 @@ import { GuidedScore, guidedPlan, cueAt } from './guided.js'
 import { scenes } from './studio-settings.js'
 
 const look = [
-  { palette: 'Ocean Depths', intensity: .75, glow: .58, motion: .36 },
-  { palette: 'Neon Dreams', intensity: 1.28, glow: .88, motion: 1.15 },
-  { palette: 'Aurora', intensity: 1.06, glow: .76, motion: .83 },
-  { palette: 'Opal', intensity: 1, glow: .72, motion: .52 },
-  { palette: 'Ocean Depths', intensity: .66, glow: .52, motion: .38 }
+  { intensity: .75, glow: .58, motion: .36 },
+  { intensity: 1.28, glow: .88, motion: 1.15 },
+  { intensity: 1.06, glow: .76, motion: .83 },
+  { intensity: 1, glow: .72, motion: .52 },
+  { intensity: .66, glow: .52, motion: .38 }
 ]
 
 export function setupGuided({ state, audio, art, root, announce, begin, restore, selectScene, download }) {
