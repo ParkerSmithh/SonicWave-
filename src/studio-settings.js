@@ -2,7 +2,8 @@ export const scenes = [
   ['The Organism', 'Life'], ['Particle Universe', 'Energy'], ['Frequency Flow', 'Movement'],
   ['Geometric Chaos', 'Structure'], ['Sound Bloom', 'Growth'],
   ['Sound Painting', 'Imprint'], ['Fractal Dimension', 'Recursion'],
-  ['Infinite Sound Tunnel', 'Depth'], ['Liquid Sound', 'Currents'], ['Sound Landscape', 'Terrain']
+  ['Infinite Sound Tunnel', 'Depth'], ['Liquid Sound', 'Currents'], ['Sound Landscape', 'Terrain'],
+  ['Constellation', 'Fragments']
 ]
 
 // Four roles per palette: key light, secondary material, specular highlight, atmospheric shadow.

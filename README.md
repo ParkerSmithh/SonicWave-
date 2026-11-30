@@ -1,10 +1,10 @@
-# SONICWAVE 3.2
+# SONICWAVE 3.3
 
 **Where Sound Takes Shape.**
 
 Parker Smith · Digital & Hybrid Media
 
-SonicWave is an interactive, audio-first installation with ten scenes. It gives invisible sound visible form through geometry, motion, color, and lasting digital artwork. In Experience Mode, watch a signal become wire sculpture, particles, ribbons, geometric structures, a bloom, luminous ink, a fractal, a deep tunnel, liquid currents, or terrain. Open SonicWave Studio to shape the artwork with scene controls, palettes, and direct interaction.
+SonicWave is an interactive, audio-first installation with eleven scenes. It gives invisible sound visible form through geometry, motion, color, and lasting digital artwork. In Experience Mode, watch a signal become wire sculpture, particles, ribbons, geometric structures, a bloom, luminous ink, a fractal, a deep tunnel, liquid currents, terrain, or a constellation of triangles that breaks apart on the beat. Open SonicWave Studio to shape the artwork with scene controls, palettes, and direct interaction.
 
 ## Run locally
 
@@ -28,6 +28,7 @@ Opening either HTML file directly from Explorer uses `file://`, where browsers r
 - **Infinite Sound Tunnel** threads the artwork through concentric rings. Change travel speed and complexity, or enable free flight and drag to steer.
 - **Liquid Sound** layers luminous pigment over moving currents. Move or drag to disturb the flow and use Flow intensity to change its speed.
 - **Sound Landscape** turns low frequencies into mountain banks, mids into smaller ridges, and highs into surface texture. Drag to look around or enable Cinematic flyover to travel down the valley.
+- **Constellation** is the landing sculpture and the first live scene: 4,200 outlined triangles that form an organic, brain-like shape. The form is divided into 16 shards. Strong onsets crack it apart, each shard drifting outward and tumbling as one piece, and it reassembles in a few seconds. Bass makes it swell, mids ripple its surface, and treble makes some triangles flicker. Click to shatter it yourself, drag to orbit, or press C to return to it.
 - **Visual Echoes** leave fading beat polygons and treble sparks. Turn them on in Light & motion and adjust duration and intensity.
 - **Presets** apply coordinated changes across color, motion, and detail. Choose Ethereal, Neon Pulse, Cosmic, Minimal, or Overdrive. Save named settings in the current browser, load them from the same menu, delete them, or restore defaults. Presets store settings only.
 
@@ -69,13 +70,14 @@ Open Studio’s **Capture** panel to export a PNG without controls. Add a title 
 
 **Record performance** captures up to 90 seconds in a browser-supported video format. The recording includes demo, Composer, or file audio if that source is selected at the start. Microphone mode produces silent video. Use **Stop recording** to download it. The artwork and audio stay in the browser until you download the file.
 
-Choose **Exhibition** to enter fullscreen and cycle through all ten scenes roughly every 23 seconds. Choose a subset under **Settings → Exhibition scenes**. Before presenting, choose a demo or loop a local track. Exhibition starts Atmosphere if no playable source is loaded. Press Escape or use **Exit exhibition** to return.
+Choose **Exhibition** to enter fullscreen and cycle through all eleven scenes roughly every 23 seconds. Choose a subset under **Settings → Exhibition scenes**. Before presenting, choose a demo or loop a local track. Exhibition starts Atmosphere if no playable source is loaded. Press Escape or use **Exit exhibition** to return.
 
 Settings also offer rendering quality, motion trails, particles, glow, view drift, and reduced motion. Use Low quality for a lighter render. Studio uses collapsible side panels on wide screens and one expandable drawer at a time on narrow screens.
 
 | Key | Action |
 | --- | --- |
 | 1–9, 0 | Choose scene. 0 selects Sound Landscape. |
+| C | Constellation |
 | Space | Play or pause a demo, composition, or local file |
 | F | Toggle fullscreen |
 | H | Hide or show controls |
@@ -92,7 +94,7 @@ npm run build
 npm run preview
 ```
 
-The Syne and Instrument Sans typefaces are bundled from `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL.txt`), so the build works offline.
+The interface follows the dark-void design system in [DESIGN.md](DESIGN.md). The Inter typeface is bundled from `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL.txt`), so the build works offline.
 
 Publish the contents of `dist/` on a static HTTP(S) host. Keep the assets directory beside its HTML file. The production build uses one native Canvas 2D render loop and a shared Web Audio graph. Device access is limited to audio and starts when you select Microphone.
 
@@ -102,6 +104,8 @@ See [the artist statement](docs/artist-statement.md), [the project process](docs
 
 ![Landing page](docs/screenshots/landing-desktop.png)
 
-![Live stage with the palette selector](docs/screenshots/live-desktop.png)
+![Live Constellation scene with the palette selector](docs/screenshots/live-desktop.png)
 
-More views, including all ten scenes and the phone layouts, are in [docs/screenshots](docs/screenshots).
+![The constellation breaking apart](docs/screenshots/constellation-shatter.png)
+
+Phone layouts are in [docs/screenshots](docs/screenshots).

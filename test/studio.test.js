@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { scenes, defaults, presets, cleanSettings, readPresets, fit, nextScene } from '../src/studio-settings.js'
 
 test('the exhibition follows the selected subset and wraps', () => {
-  assert.equal(scenes.length, 10)
+  assert.equal(scenes.length, 11)
   assert.equal(nextScene(1, [1, 5, 6]), 5)
   assert.equal(nextScene(6, [1, 5, 6]), 1)
   assert.equal(nextScene(0, []), 0)

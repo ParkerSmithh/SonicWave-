@@ -2,6 +2,7 @@ import { SceneTransition } from './transitions.js'
 
 import { tunnel, Liquid, landscape, Echoes } from './worlds.js'
 import { ColorEngine } from './colors.js'
+import { Constellation } from './constellation.js'
 import { defaults } from './studio-settings.js'
 import { Painting, fractal, sculpture, makeLayer, ink, tone } from './studio-art.js'
 
@@ -347,6 +348,7 @@ export function mountArt(target, state, audio, onFrame) {
   let guidedPainting
   let liquid
   const echoes = new Echoes()
+  const constellation = new Constellation()
   const physics = { offsets: new Float32Array(3200 * 4), shock: null, pointer: null, dt: 0 }
   let art = {}
   let quality = 1
@@ -441,7 +443,7 @@ export function mountArt(target, state, audio, onFrame) {
     camera.zoom = mix(camera.zoom, (guided ? 1 : state.zoom) * (1 + (state.auto && !state.reduced ? art.bass * 0.075 : 0)), ease)
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
-    ctx.fillStyle = config.trails && !home && !state.reduced ? 'rgba(5,5,8,0.39)' : '#050508'
+    ctx.fillStyle = config.trails && !home && !state.reduced ? 'rgba(0,0,0,0.39)' : '#000'
     ctx.fillRect(0, 0, width, height)
 
     const glow = config.glowStrength * (state.reducedFlashing ? .75 : 1)
@@ -516,9 +518,10 @@ export function mountArt(target, state, audio, onFrame) {
         return
       }
       const auto = world.auto && !state.reduced ? frameTime * world.cameraMotion : 0
-      const yaw = (cue ? cueX : camera.x) + (index === 0 ? -0.48 + sin(auto * 0.29) * 0.45 : index === 1 ? -0.38 + auto * 0.12 : sin(auto * 0.2) * 0.24)
-      const pitch = (cue ? cueY : camera.y) + [0.35, 0.86, -0.12, 0.26, -0.24][index] + sin(auto * 0.19) * 0.11
-      const roll = [-0.37, -0.31, -0.22, 0.25, 0][index]
+      const yaw = (cue ? cueX : camera.x) + (index === 0 ? -0.48 + sin(auto * 0.29) * 0.45 : index === 1 ? -0.38 + auto * 0.12
+        : index === 10 ? -0.3 + (state.reduced ? 0 : frameTime * 0.09) : sin(auto * 0.2) * 0.24)
+      const pitch = (cue ? cueY : camera.y) + ([0.35, 0.86, -0.12, 0.26, -0.24][index] ?? 0.16) + sin(auto * 0.19) * 0.11
+      const roll = [-0.37, -0.31, -0.22, 0.25, 0][index] ?? -0.06
       const cosY = cos(yaw), sinY = sin(yaw), cosP = cos(pitch), sinP = sin(pitch)
       const cosR = cos(roll), sinR = sin(roll)
       const distance = radius * 4.4
@@ -533,6 +536,7 @@ export function mountArt(target, state, audio, onFrame) {
         const scale = distance / (distance - depth) * camera.zoom
         return [cx + dx + (tx * cosR - ty * sinR) * scale, cy + dy + (tx * sinR + ty * cosR) * scale, depth / radius]
       }
+      if (index === 10) return constellation.draw(ctx, project, radius * 0.86, frameTime, art, tuned, config, detail, step, state.reduced, view)
       if (index === 0 && layout < 0.995) halo(ctx, project, radius, frameTime, art, tuned, 1 - layout, state.reduced)
       if (index === 0 && config.sculpt && !home) {
         sculpture(ctx, project, radius, frameTime, art, tuned, state, detail)
@@ -579,6 +583,7 @@ export function mountArt(target, state, audio, onFrame) {
     guidedCanvas: () => guidedPainting?.started ? guidedPainting.canvas : null,
     clearGuided: () => { releasePaint(guidedPainting); guidedPainting = undefined },
     shock: (x, y) => { physics.shock = { x, y, age: 0 } },
+    shatter: () => constellation.kick(2, 1.9),
     canvas: () => canvas,
     pause,
     resume,

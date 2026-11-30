@@ -127,7 +127,8 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
     const tunnel = state.mode === 7
     const liquid = state.mode === 8
     const landscape = state.mode === 9
-    const interactive = painting || particles || liquid
+    const constellation = state.mode === 10
+    const interactive = painting || particles || liquid || constellation
     const camera = !painting && !fractal && !liquid
     const fixed = state.colorMode === 'Monochrome' || (state.colorMode === 'Palette' && !['Auto', 'Spectrum'].includes(state.palette))
     const dynamic = !fixed
@@ -139,7 +140,7 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
       travel: tunnel, freeFlight: tunnel, liquidFlow: liquid, flyover: landscape,
       echoDuration: state.echoes, echoIntensity: state.echoes,
       interaction: interactive, force: state.interaction && interactive,
-      complexity: !particles && (!organism || state.sculpt), density: !fractal,
+      complexity: !particles && !constellation && (!organism || state.sculpt), density: !fractal,
       auto: camera, cameraMotion: camera && state.auto
     }
     for (const [key, { row, input }] of inputs) {
@@ -167,6 +168,7 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
       : particles ? (state.interaction ? 'Hover to attract, Shift to repel, click for a shockwave.' : 'Pointer interaction is off.')
       : tunnel ? 'Enable free flight to steer the tunnel. Scroll to zoom.'
       : liquid ? 'Move or drag across the stage to stir the currents.'
+      : constellation ? (state.interaction ? 'Click to shatter the constellation. Drag to orbit, scroll to zoom.' : 'Beats break the form apart. Drag to orbit.')
       : camera ? 'Drag to orbit. Scroll to zoom.' : 'Scroll to zoom.'
     hint.hidden = !hint.textContent
     root.dataset.scene = state.mode

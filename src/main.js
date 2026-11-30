@@ -51,7 +51,7 @@ function wakeControls() {
 for (const item of document.querySelectorAll('[data-icon]')) item.innerHTML = icon(item.dataset.icon)
 for (const name of soundscapes) el('soundscape').add(new Option(name, name))
 for (const name of ['Auto', ...Object.keys(palettes)]) el('palette').add(new Option(name, name))
-const sceneIcons = ['organism', 'universe', 'flow', 'chaos', 'bloom', 'painting', 'fractal', 'tunnel', 'liquid', 'landscape']
+const sceneIcons = ['organism', 'universe', 'flow', 'chaos', 'bloom', 'painting', 'fractal', 'tunnel', 'liquid', 'landscape', 'constellation']
 const modeButtons = scenes.map(([name], i) => {
   const button = document.createElement('button')
   const symbol = document.createElement('i')
@@ -64,7 +64,7 @@ const modeButtons = scenes.map(([name], i) => {
   label.textContent = name
   button.append(symbol, number, label)
   button.setAttribute('aria-label', name)
-  button.dataset.tip = name + ' · ' + ((i + 1) % 10)
+  button.dataset.tip = name + ' · ' + (i === 10 ? 'C' : (i + 1) % 10)
   button.addEventListener('click', () => setMode(i))
   el('mode-picker').append(button)
   return button
@@ -160,6 +160,12 @@ function setMode(index) {
   void specimen.offsetWidth
   specimen.classList.add('swap')
   modeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
+  // On narrow screens the tray scrolls; keep the active scene centred in view.
+  const tray = el('mode-picker')
+  if (tray.scrollWidth > tray.clientWidth) {
+    const active = modeButtons[index]
+    requestAnimationFrame(() => tray.scrollTo({ left: active.offsetLeft - (tray.clientWidth - active.offsetWidth) / 2, behavior: state.reduced ? 'auto' : 'smooth' }))
+  }
   if (exhibition && !state.guided) {
     clearTimeout(titleTimeout)
     const title = el('exhibit-title')
@@ -445,7 +451,7 @@ function encodeArtwork({ title = '', large = false, transparent = false } = {}) 
   const ctx = output.getContext('2d')
   try {
     if (!transparent) {
-      ctx.fillStyle = '#050508'
+      ctx.fillStyle = '#000'
       ctx.fillRect(0, 0, output.width, output.height)
     }
     const box = fit(source.width, source.height, figureWidth, figureHeight)
@@ -492,7 +498,7 @@ for (const [id, handler] of Object.entries({
     request++
     audio.stop()
     resetVisuals()
-    setMode(0)
+    setMode(10)
     settings(false)
     announce('')
     showLive(false)
@@ -550,6 +556,7 @@ window.addEventListener('keydown', event => {
     return
   }
   if (/^[0-9]$/.test(key) && state.started && !exhibition) setMode(key === '0' ? 9 : +key - 1)
+  else if (key === 'c' && state.started && !exhibition) setMode(10)
   else if (key === ' ' && ['file', 'demo', 'composer'].includes(audio.mode)) {
     event.preventDefault()
     togglePlayback()
@@ -579,6 +586,7 @@ surface.addEventListener('pointerdown', event => {
   const point = updatePointer(event)
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
   if (state.mode === 1 && state.interaction && event.button === 0) art.shock(point.x, point.y)
+  if (state.mode === 10 && state.interaction && event.button === 0) art.shatter()
   if (state.mode === 5 && state.interaction && !state.frozen) {
     const origin = art.painting.point(point.x, point.y, surface.clientWidth, surface.clientHeight)
     if (origin) art.painting.origin(...origin)
@@ -665,6 +673,7 @@ window.addEventListener('pageshow', event => { if (event.persisted) art.resume()
 
 audio.onchange = sync
 if (matchMedia('(max-width: 640px)').matches) el('audio-panel').open = false
-setMode(0)
+// The constellation is both the landing sculpture and the first live scene, so entering is seamless.
+setMode(10)
 sync()
 syncPalette()

@@ -13,6 +13,7 @@ const glyphs = {
   studio: '<path d="M5 4v7m0 4v5M12 4v3m0 4v9M19 4v9m0 4v3"/><path d="M3 13h4M10 9h4M17 15h4"/>',
   chevron: '<path d="m7 14 5-5 5 5"/>',
   volume: '<path d="M4 10v4h3.5L12 18V6L7.5 10Z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 7a7 7 0 0 1 0 10"/>',
+  constellation: '<path d="M12 3.5 15 8.8H9Z"/><path d="M5.5 12.5l2.8 4.8H2.7Z"/><path d="M18.5 11.5l2.8 4.8h-5.6Z"/><path d="M11.6 16.2l1.8 3.3H9.8Z"/>',
   mark: '<path d="M2 12h3l2-5 3 10 3-15 3 20 3-10h3"/>',
   play: '<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M9 5v14m6-14v14" stroke-width="2.5"/>',
