@@ -7,7 +7,7 @@ SonicWave's interface follows a dark-void style reference: a pure black stage, o
 ## Principles
 
 - **The void is the design.** Every surface is `#000000`. Controls have no borders and no drop shadows.
-- **Scale, not weight.** Headlines are weight 400 with −0.04em tracking. Body copy is weight 200, navigation and labels are uppercase weight 600.
+- **Bold capitals for the brand.** The SONICWAVE title, the tagline and the wordmark are uppercase and heavy. Scene names and dialog headings stay weight 400. Body copy is weight 400, navigation and labels are uppercase weight 600.
 - **One violet action per view.** `#8052ff` fills only the primary button. Elsewhere it marks something active: the playing-signal dot, the active scene glyph, switches, and progress.
 - **Amber marks labels.** `#ffb829` is used for small uppercase labels, focus rings, and emphasis inside captions.
 - **The constellation is the hero.** Thousands of outlined triangles in palette colors form the landing sculpture and the Constellation scene.
@@ -32,9 +32,11 @@ One family, **Inter** (self-hosted variable font, SIL OFL). It stands in for PP 
 
 | Role | Size | Weight | Tracking |
 | --- | --- | --- | --- |
-| Display (`h1`) | 64–113px | 400 | −0.04em |
-| Subtitle, scene name | 27–42px | 400 | −0.04em |
-| Body | 18px | 200 | normal |
+| Display (`h1`), uppercase | 52–96px | 800 | −0.02em |
+| Tagline, uppercase | 22–34px | 700 | −0.01em |
+| Wordmark, uppercase | 17px | 700 | 0.06em |
+| Scene name | 27–42px | 400 | −0.04em |
+| Body | 18px | 400 | normal |
 | Navigation, labels | 12–14px uppercase | 600 | 0.025em |
 
 ## Shape and space
@@ -53,4 +55,5 @@ One family, **Inter** (self-hosted variable font, SIL OFL). It stands in for PP 
 
 - **Translucent stage panels.** The reference floats content on black with no containers. SonicWave's controls sit over moving artwork, so they use a translucent black backing to stay legible. That backing is still black, with no border or shadow.
 - **White play button.** The play/pause control is a white circle, a neutral fill rather than a second saturated button.
+- **Heavier type.** The reference uses weight 400 headlines and weight 200 body. SonicWave sets its title, tagline and wordmark in bold capitals and its body at 400 for more presence.
 - **Own identity.** SonicWave keeps its own name, waveform mark, and copy. Only the visual language is adopted.
