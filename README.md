@@ -1,4 +1,4 @@
-# SONICWAVE 3.1
+# SONICWAVE 3.2
 
 **Where Sound Takes Shape.**
 
@@ -31,15 +31,21 @@ Opening either HTML file directly from Explorer uses `file://`, where browsers r
 - **Visual Echoes** leave fading beat polygons and treble sparks. Turn them on in Light & motion and adjust duration and intensity.
 - **Presets** apply coordinated changes across color, motion, and detail. Choose Ethereal, Neon Pulse, Cosmic, Minimal, or Overdrive. Save named settings in the current browser, load them from the same menu, delete them, or restore defaults. Presets store settings only.
 
-## Color in Studio
+## Color
 
-Under **Light & motion → Color**, **Audio Reactive** is the default. Bass warms the key light, mids move the secondary color through blues, violets, and greens, and treble adds cyan, gold, or white highlights. Spectral centroid influences the hue balance. Quiet passages desaturate and cool the artwork. Beats briefly tint the materials and send color along the tunnel rings, with limits on brightness and the rate of change.
+The artwork changes color on its own, with or without sound. The **Color** panel in the bottom-right corner of the stage holds eight palettes. Hover a swatch to see its name, click it to switch, or use the arrow keys once a swatch has focus. Changing the palette never restarts the music or the scene.
 
-**Smooth Spectrum** sweeps around the color wheel slowly. **Mood Adaptive** spreads complementary tones as the music grows more energetic. **Custom Palette** holds an existing palette, and **Monochrome** shades one color you choose. Settings also offers a quick shortcut to select a fixed palette.
+- **Auto** (the default) travels through curated palettes: Neon Dreams, Sunset, Emerald Current, Glacier, Solar Flare, Ocean Depths, Nocturne, and Aurora. Each one holds for about 15 seconds and then blends into the next over about 9 seconds. The panel shows the current palette. The highlight color changes slightly behind the key light, so the image shifts gradually instead of all at once.
+- **Neon Dreams, Solar Flare, Ocean Depths, Aurora, Cyberpunk, and Monochrome** stay fixed. They change gently within their own colors and never switch to another palette.
+- **Spectrum** turns slowly around the whole color wheel, with a 90-second cycle and complementary accents.
 
-Adjust change speed, saturation, brightness, variety, and beat color response. **Reduced flashing** turns off beat-driven color accents and slows changes. Save these choices in a Studio preset or use **Defaults** to return to Audio Reactive. Older presets with a named palette retain that palette.
+Sound shapes the palette without being required for change. Bass pushes Auto and Spectrum toward warmer hues, treble brightens highlights, louder passages raise contrast and saturation, and beats add a brief accent to the secondary color. Fixed palettes respond only in brightness and saturation. The meter beside the palette name shows low, mid, and high response. Your palette choice is remembered in this browser, and a first-time visitor starts on Auto.
 
-Sound Painting records each stroke in its current colors. A shift in the music changes the ink added afterward. Guided Exhibition uses a separate chapter progression from cool blue through warm Energy and turquoise Transformation, then multicolored Creation and a cool Resolution.
+Colors are blended in the perceptual OKLCH color space, so transitions stay bright rather than passing through gray. Each color role has a minimum lightness and saturation so the artwork stays visible against the dark stage. The engine calculates four colors per frame and every scene mixes those cached colors. The interface also uses these colors for accents, so the controls change with the artwork.
+
+Studio's **Light & motion → Color** panel keeps the advanced controls. **Color mode** can be Palette (the main-screen choice), Audio Reactive, Smooth Spectrum, Mood Adaptive, or Monochrome. All of them now drift slowly in silence. Speed, saturation, brightness, variety, and beat response all apply. **Reduced flashing** removes beat accents and slows the Auto cycle. Older presets keep their named palette.
+
+Sound Painting records each stroke in its current colors. A shift in the music changes the ink added afterward. Guided Exhibition uses its own chapter palettes: Glacier for Awakening, Solar Flare for Energy, Emerald Current for Transformation, Nocturne for Creation, and Ocean Depths for Resolution.
 
 ## Creative tools
 
@@ -76,7 +82,7 @@ Settings also offer rendering quality, motion trails, particles, glow, view drif
 | R | Reset visual motion and viewpoint |
 | Escape | Leave an exhibition or close Settings |
 
-Shortcuts other than Escape are suspended when a control has focus. Click the artwork to return focus to the stage.
+Shortcuts are suspended while you type in a field. When a button has focus, Space and Enter activate that button and the other shortcuts still work. During playback, the controls fade after a few seconds without input. Move the pointer or press a key to bring them back.
 
 ## Build and test
 
@@ -86,6 +92,16 @@ npm run build
 npm run preview
 ```
 
+The Syne and Instrument Sans typefaces are bundled from `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL.txt`), so the build works offline.
+
 Publish the contents of `dist/` on a static HTTP(S) host. Keep the assets directory beside its HTML file. The production build uses one native Canvas 2D render loop and a shared Web Audio graph. Device access is limited to audio and starts when you select Microphone.
 
 See [the artist statement](docs/artist-statement.md), [the project process](docs/project-process.md), and [the critique notes](docs/critique-notes.md).
+
+## Screenshots
+
+![Landing page](docs/screenshots/landing-desktop.png)
+
+![Live stage with the palette selector](docs/screenshots/live-desktop.png)
+
+More views, including all ten scenes and the phone layouts, are in [docs/screenshots](docs/screenshots).

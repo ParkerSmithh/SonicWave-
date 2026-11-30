@@ -5,7 +5,8 @@ import { setupGuided } from './guided-ui.js'
 import { setupGallery } from './gallery.js'
 import { setupPerformance } from './performance.js'
 import { setupComposer } from './composer.js'
-import { cleanSettings, defaults, palettes, scenes, fit, nextScene } from './studio-settings.js'
+import { cleanSettings, defaults, palettes, featuredPalettes, scenes, fit, nextScene } from './studio-settings.js'
+import { swatch } from './colors.js'
 import { setupStudio } from './studio.js'
 import { setupRecording } from './recording.js'
 import { icon } from './icons.js'
@@ -30,6 +31,12 @@ let titleTimeout
 let request = 0
 let lastUpdate = 0
 let idleTimeout
+const paletteKey = 'sonicwave.palette'
+try {
+  // A returning visitor keeps their palette; a fresh visitor starts on Auto.
+  const saved = localStorage.getItem(paletteKey)
+  if (saved === 'Auto' || Object.hasOwn(palettes, saved ?? '')) state.palette = saved
+} catch { /* Storage can be disabled. */ }
 
 function wakeControls() {
   root.classList.remove('idle')
@@ -43,20 +50,93 @@ function wakeControls() {
 
 for (const item of document.querySelectorAll('[data-icon]')) item.innerHTML = icon(item.dataset.icon)
 for (const name of soundscapes) el('soundscape').add(new Option(name, name))
-for (const name of Object.keys(palettes)) el('palette').add(new Option(name, name))
+for (const name of ['Auto', ...Object.keys(palettes)]) el('palette').add(new Option(name, name))
+const sceneIcons = ['organism', 'universe', 'flow', 'chaos', 'bloom', 'painting', 'fractal', 'tunnel', 'liquid', 'landscape']
 const modeButtons = scenes.map(([name], i) => {
   const button = document.createElement('button')
-  const number = document.createElement('span')
-  number.textContent = String(i + 1).padStart(2, '0')
   const symbol = document.createElement('i')
-  symbol.innerHTML = icon(['organism', 'universe', 'flow', 'chaos', 'bloom', 'painting', 'fractal', 'chaos', 'flow', 'universe'][i])
-  button.append(symbol, number, name)
-  button.title = name + ' (' + ((i + 1) % 10) + ')'
+  symbol.innerHTML = icon(sceneIcons[i])
+  const number = document.createElement('span')
+  number.className = 'mode-number'
+  number.textContent = String(i + 1).padStart(2, '0')
+  const label = document.createElement('span')
+  label.className = 'mode-name'
+  label.textContent = name
+  button.append(symbol, number, label)
+  button.setAttribute('aria-label', name)
+  button.dataset.tip = name + ' · ' + ((i + 1) % 10)
   button.addEventListener('click', () => setMode(i))
   el('mode-picker').append(button)
   return button
 })
 const meters = Array.from(document.querySelectorAll('.meters b'))
+
+// Main-screen palette selector: a radio group of live swatches with roving focus.
+const swatches = featuredPalettes.map(name => {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'swatch'
+  button.dataset.palette = name
+  button.dataset.tip = name === 'Auto' ? 'Auto · evolving palettes' : name
+  button.setAttribute('role', 'radio')
+  button.setAttribute('aria-label', name === 'Auto' ? 'Auto, evolving palettes' : name)
+  const colors = swatch(name)
+  const chip = document.createElement('i')
+  chip.style.background = 'conic-gradient(from 200deg, ' + [...colors, colors[0]].join(', ') + ')'
+  button.append(chip)
+  button.addEventListener('click', () => setPalette(name))
+  el('palette-strip').append(button)
+  return button
+})
+el('palette-strip').addEventListener('keydown', event => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+  if (!step && event.key !== 'Home' && event.key !== 'End') return
+  event.preventDefault()
+  const current = swatches.indexOf(document.activeElement)
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? swatches.length - 1
+    : (Math.max(0, current) + step + swatches.length) % swatches.length
+  swatches[next].focus()
+  setPalette(swatches[next].dataset.palette)
+})
+
+let shownPalette = ''
+function syncPalette() {
+  const active = state.colorMode === 'Palette' ? state.palette : ''
+  const key = active + '|' + state.colorMode
+  if (key === shownPalette) return
+  shownPalette = key
+  const focusable = swatches.find(button => button.dataset.palette === active) ?? swatches[0]
+  for (const button of swatches) {
+    button.setAttribute('aria-checked', String(button.dataset.palette === active))
+    button.tabIndex = button === focusable ? 0 : -1
+  }
+  el('palette').value = state.palette
+}
+
+function setPalette(name) {
+  state.palette = name
+  state.colorMode = 'Palette'
+  try { localStorage.setItem(paletteKey, name) } catch { /* Storage can be disabled. */ }
+  studio.sync()
+  syncPalette()
+  liveColors(true)
+}
+
+// The interface borrows the artwork's live colors so chrome and canvas evolve together.
+let lastColors = 0
+function liveColors(force = false) {
+  const now = performance.now()
+  if (!force && now - lastColors < 120) return
+  lastColors = now
+  const colors = art.colors()
+  for (let i = 0; i < 4; i++) root.style.setProperty('--live-' + i, colors[i].join(' '))
+  const name = art.colorName()
+  const label = state.colorMode !== 'Palette' ? state.colorMode
+    : state.palette === 'Auto' ? 'Auto · ' + name : state.palette
+  if (el('palette-name').value !== label) el('palette-name').value = label
+  const hero = state.colorMode === 'Palette' && state.palette !== 'Auto' ? state.palette : name
+  if (el('hero-palette').value !== hero) el('hero-palette').value = hero
+}
 
 function announce(message, persistent = false) {
   clearTimeout(noticeTimeout)
@@ -73,8 +153,12 @@ function setMode(index) {
   }
   state.mode = index
   studio.sync()
-  el('chapter-number').textContent = String(index + 1).padStart(2, '0') + ' / ' + concept.toUpperCase()
+  el('chapter-number').textContent = concept + ' · ' + (index + 1) + ' of ' + scenes.length
   el('chapter-name').textContent = name
+  const specimen = el('specimen')
+  specimen.classList.remove('swap')
+  void specimen.offsetWidth
+  specimen.classList.add('swap')
   modeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
   if (exhibition && !state.guided) {
     clearTimeout(titleTimeout)
@@ -106,6 +190,8 @@ function sync() {
   el('play').setAttribute('aria-label', action)
   el('play').title = action
   el('stop-mic').hidden = mode !== 'mic' || !concealed
+  root.dataset.signal = mode === 'mic' ? 'live' : playing ? 'active' : mode ? 'paused' : 'none'
+  el('audio-summary').value = mode === 'demo' ? audio.demoName : mode === 'file' ? audio.name : mode === 'composer' ? 'Composer' : mode === 'mic' ? 'Microphone' : ''
   for (const name of ['demo', 'mic', 'file']) el('source-' + name).setAttribute('aria-pressed', String(mode === name))
 }
 
@@ -262,6 +348,10 @@ function updateFrame(signal, frameMs) {
   const now = performance.now()
   composer.update()
   guided.render(false)
+  if (!concealed) {
+    liveColors()
+    syncPalette()
+  }
   if (now - lastUpdate < 55 || !state.started || concealed) return
   lastUpdate = now
   if (el('audio-diagnostics').open && !el('preferences').hidden) {
@@ -269,10 +359,10 @@ function updateFrame(signal, frameMs) {
       'Bass ' + signal.bass.toFixed(2), 'Mid ' + signal.mid.toFixed(2), 'High ' + signal.high.toFixed(2),
       'RMS ' + signal.rms.toFixed(3), 'Centroid ' + signal.centroid.toFixed(2),
       'Beat ' + signal.beat.toFixed(2), Math.round(1000 / frameMs) + ' fps'
-    ].join(' � ')
+    ].join(' · ')
   }
   const levels = [signal.bass, signal.mid, signal.high]
-  meters.forEach((meter, i) => { meter.style.transform = 'scaleX(' + levels[i].toFixed(3) + ')' })
+  meters.forEach((meter, i) => { meter.style.transform = 'scaleY(' + Math.max(.08, levels[i]).toFixed(3) + ')' })
   if (audio.mode === 'file') {
     const position = audio.position
     if (!el('seek').matches(':active')) el('seek').value = position
@@ -283,7 +373,8 @@ function updateFrame(signal, frameMs) {
 const art = mountArt(el('art'), state, audio, updateFrame)
 
 const recording = setupRecording({ canvas: art.canvas, audio, announce, download })
-const studio = setupStudio({ state, art, announce, capture, resetVisuals, showLive, stopRecording: () => recording.stop() })
+const studio = setupStudio({ state, art, announce, capture, resetVisuals, showLive, stopRecording: () => recording.stop(),
+  onChange: key => { if (key === 'palette' || key === 'colorMode') liveColors(true) } })
 
 const guided = setupGuided({ state, art, audio, root, announce, selectScene: setMode, download,
   begin: () => {
@@ -427,7 +518,7 @@ el('soundscape').addEventListener('change', event => select('demo', event.curren
 el('reduced').checked = state.reduced
 for (const name of ['palette', 'quality', 'particles', 'glow', 'auto', 'trails', 'reduced', 'intensity', 'sensitivity']) {
   el(name).addEventListener('input', ({ currentTarget: control }) => {
-    if (name === 'palette') state.colorMode = 'Custom Palette'
+    if (name === 'palette') return setPalette(control.value)
     state[name] = control.type === 'checkbox' ? control.checked : control.type === 'range' ? +control.value : control.value
     studio.sync()
   })
@@ -449,8 +540,10 @@ window.addEventListener('keydown', event => {
     else if (!el('preferences').hidden) settings(false)
     return
   }
-  if (event.repeat || event.altKey || event.metaKey || event.ctrlKey || event.target.closest('input, textarea, select, button, summary, a, [contenteditable]')) return
+  if (event.repeat || event.altKey || event.metaKey || event.ctrlKey || event.target.closest('input, textarea, select, [contenteditable]')) return
   const key = event.key.toLowerCase()
+  // Buttons own Space and Enter; letter and number shortcuts still work after clicking a control.
+  if ((key === ' ' || key === 'enter') && event.target.closest('button, summary, a')) return
   if (state.guided && key === ' ') {
     event.preventDefault()
     el('guided-pause').click()
@@ -571,5 +664,7 @@ window.addEventListener('pagehide', event => {
 window.addEventListener('pageshow', event => { if (event.persisted) art.resume() })
 
 audio.onchange = sync
+if (matchMedia('(max-width: 640px)').matches) el('audio-panel').open = false
 setMode(0)
 sync()
+syncPalette()

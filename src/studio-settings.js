@@ -5,21 +5,41 @@ export const scenes = [
   ['Infinite Sound Tunnel', 'Depth'], ['Liquid Sound', 'Currents'], ['Sound Landscape', 'Terrain']
 ]
 
+// Four roles per palette: key light, secondary material, specular highlight, atmospheric shadow.
 export const palettes = {
+  'Neon Dreams': ['#9b5cff', '#3de9ff', '#ff8ae2', '#3a1fb8'],
+  'Solar Flare': ['#ffb02e', '#ff5e2b', '#fff0c2', '#b3123a'],
+  'Ocean Depths': ['#2fd6c8', '#2f7dff', '#a8f7ff', '#123c9c'],
+  Aurora: ['#46f0a4', '#c6a2ff', '#e6fff4', '#1f8f7a'],
+  Cyberpunk: ['#ff3d9a', '#4a5cff', '#ffb8f0', '#7b2cf0'],
+  Monochrome: ['#b8bec8', '#eef1f5', '#ffffff', '#5d6470'],
+  Spectrum: ['#ff6b8b', '#ffc44d', '#5ef2b0', '#5a7dff'],
   Ultraviolet: ['#7660ff', '#45edff', '#e2faff', '#e147c4'],
   Ember: ['#ff5730', '#ff9d63', '#ffe2bc', '#8f2521'],
-  'Neon Dreams': ['#aa52ff', '#4affed', '#ff69d6', '#3122bc'],
-  'Solar Flare': ['#ffac46', '#ff6423', '#fff2c9', '#c72d43'],
-  'Ocean Depths': ['#419dff', '#26d9c3', '#94faff', '#2549ae'],
-  Monochrome: ['#a4a9b0', '#e6e9ec', '#ffffff', '#676d78'],
-  Cyberpunk: ['#ff417e', '#555dff', '#ffa6f6', '#ae36e0'],
-  Aurora: ['#53ebaa', '#50bed1', '#e0b1ff', '#687cf1'],
   Opal: ['#a697ee', '#a3fff3', '#fff3ec', '#db6db1']
 }
 
+// Palettes shown on the main screen, in order. Auto and Spectrum are generative.
+export const featuredPalettes = ['Auto', 'Neon Dreams', 'Solar Flare', 'Ocean Depths', 'Aurora', 'Cyberpunk', 'Monochrome', 'Spectrum']
+
+// The Auto journey alternates warm and cool so each change is noticeable but never abrupt.
+export const autoSequence = [
+  ['Neon Dreams', palettes['Neon Dreams']],
+  ['Sunset', ['#ff8a3d', '#ff5d8f', '#ffe3ef', '#7a4cd9']],
+  ['Emerald Current', ['#2ee6a0', '#2f8bff', '#c8fff0', '#0f6f8f']],
+  ['Glacier', ['#8fd8ff', '#b4a6ff', '#f4f7ff', '#4a5aa8']],
+  ['Solar Flare', palettes['Solar Flare']],
+  ['Ocean Depths', palettes['Ocean Depths']],
+  ['Nocturne', ['#ff5fb7', '#9a5cff', '#ffd1ef', '#1f2fb0']],
+  ['Aurora', palettes.Aurora]
+]
+
+// Guided Exhibition chapters: Awakening, Energy, Transformation, Creation, Resolution.
+export const guidedPalettes = ['Glacier', 'Solar Flare', 'Emerald Current', 'Nocturne', 'Ocean Depths']
+
 export const transitionStyles = ['Automatic', 'Dissolve', 'Wave', 'Morph', 'Portal']
 
-export const colorModes = ['Audio Reactive', 'Smooth Spectrum', 'Mood Adaptive', 'Custom Palette', 'Monochrome']
+export const colorModes = ['Palette', 'Audio Reactive', 'Smooth Spectrum', 'Mood Adaptive', 'Monochrome']
 
 export const ranges = {
   colorSpeed: [.25, 2.5], colorSaturation: [0, 1.5], colorBrightness: [.45, 1.35], colorVariety: [0, 1.5], beatColor: [0, 1.5],
@@ -29,12 +49,12 @@ export const ranges = {
   density: [0.15, 1], glowStrength: [0, 1.5], complexity: [0.2, 1],
   force: [0.1, 2], symmetry: [1, 12, 1], fractalSymmetry: [2, 12, 1], rotation: [-1, 1], zoomDepth: [0.5, 2], cameraMotion: [0, 2]
 }
-const options = { colorMode: colorModes, transitionStyle: transitionStyles, palette: Object.keys(palettes), quality: ['Auto', 'High', 'Low'], sculpture: ['Neural', 'Crystal', 'Fluid'] }
+const options = { colorMode: colorModes, transitionStyle: transitionStyles, palette: ['Auto', ...Object.keys(palettes)], quality: ['Auto', 'High', 'Low'], sculpture: ['Neural', 'Crystal', 'Fluid'] }
 export const defaults = {
-  colorMode: 'Audio Reactive', colorSpeed: 1, colorSaturation: 1, colorBrightness: 1, colorVariety: 1, beatColor: .8, monoColor: '#7bedff', reducedFlashing: false,
+  colorMode: 'Palette', colorSpeed: 1, colorSaturation: 1, colorBrightness: 1, colorVariety: 1, beatColor: .8, monoColor: '#7bedff', reducedFlashing: false,
   transitionStyle: 'Automatic', transitionDuration: 1.55, transitionIntensity: .85,
   travel: 1, freeFlight: false, liquidFlow: 1, flyover: false, echoes: false, echoDuration: 2.5, echoIntensity: 0.45,
-  palette: 'Ultraviolet', quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
+  palette: 'Auto', quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
   auto: true, trails: false, bass: 1, mid: 1, high: 1, density: 1, glowStrength: 0.9, complexity: 0.75,
   interaction: true, force: 1, symmetry: 1, fractalSymmetry: 8, rotation: 0.35, zoomDepth: 1, cameraMotion: 1,
   sculpt: false, sculpture: 'Neural'
@@ -61,7 +81,8 @@ export function cleanSettings(input) {
       result[key] = value
     }
   }
-  if (input?.colorMode === undefined && Object.hasOwn(palettes, input?.palette ?? '')) result.colorMode = 'Custom Palette'
+  // SonicWave 3.1 stored fixed palettes as 'Custom Palette'; older presets named only a palette.
+  if (input?.colorMode === 'Custom Palette' || (input?.colorMode === undefined && Object.hasOwn(palettes, input?.palette ?? ''))) result.colorMode = 'Palette'
   return result
 }
 

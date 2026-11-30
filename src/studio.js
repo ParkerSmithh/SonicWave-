@@ -30,7 +30,7 @@ function control(key, options) {
   return [row, input]
 }
 
-export function setupStudio({ state, art, announce, capture, resetVisuals, showLive, stopRecording }) {
+export function setupStudio({ state, art, announce, capture, resetVisuals, showLive, stopRecording, onChange }) {
   const get = id => document.getElementById(id)
   const root = get('installation')
   const toggle = get('studio-toggle')
@@ -41,7 +41,7 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
   const right = get('studio-look-fields')
   const color = get('studio-color-fields')
   const order = [
-    [color, 'colorMode', colorModes], [color, 'palette', Object.keys(palettes)], [color, 'monoColor'],
+    [color, 'colorMode', colorModes], [color, 'palette', ['Auto', ...Object.keys(palettes)]], [color, 'monoColor'],
     ...['colorSpeed', 'colorSaturation', 'colorBrightness', 'colorVariety', 'beatColor', 'reducedFlashing'].map(key => [color, key]),
     [left, 'sculpt'], [left, 'sculpture', ['Neural', 'Crystal', 'Fluid']], [left, 'symmetry'], [left, 'fractalSymmetry'],
     [left, 'travel'], [left, 'freeFlight'], [left, 'liquidFlow'], [left, 'flyover'], [left, 'rotation'], [left, 'zoomDepth'], [left, 'interaction'], [left, 'force'],
@@ -58,6 +58,7 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
       state[key] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value
       if (key === 'glowStrength') state.glow = true
       sync()
+      onChange?.(key)
     })
   }
   const [zoomRow, zoom] = control('zoom')
@@ -128,9 +129,10 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
     const landscape = state.mode === 9
     const interactive = painting || particles || liquid
     const camera = !painting && !fractal && !liquid
-    const dynamic = !['Custom Palette', 'Monochrome'].includes(state.colorMode)
+    const fixed = state.colorMode === 'Monochrome' || (state.colorMode === 'Palette' && !['Auto', 'Spectrum'].includes(state.palette))
+    const dynamic = !fixed
     const visibility = {
-      palette: state.colorMode === 'Custom Palette', monoColor: state.colorMode === 'Monochrome',
+      palette: state.colorMode === 'Palette', monoColor: state.colorMode === 'Monochrome',
       colorVariety: dynamic, beatColor: dynamic && !state.reducedFlashing,
       sculpt: organism, sculpture: organism && state.sculpt,
       symmetry: painting, fractalSymmetry: fractal, rotation: fractal, zoomDepth: fractal,
@@ -197,7 +199,8 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
       get('studio-scenes').append(nav)
     } else dock.insertBefore(nav, get('signal-panel'))
     root.classList.toggle('studio-open', open)
-    toggle.textContent = open ? 'Experience Mode' : 'SonicWave Studio'
+    toggle.querySelector('.label').textContent = open ? 'Exit Studio' : 'Studio'
+    toggle.dataset.tip = open ? 'Return to the full-screen experience' : 'Creative tools, presets and capture'
     toggle.setAttribute('aria-pressed', String(open))
     for (const id of ['studio-left', 'studio-right', 'studio-transport']) get(id).hidden = !open
     sync()

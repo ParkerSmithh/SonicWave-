@@ -5,6 +5,11 @@ const PAINT_HEIGHT = 1200
 const TAU = Math.PI * 2
 const { sin, cos, hypot, atan2 } = Math
 export const ink = (color, alpha) => 'rgba(' + color.join(',') + ',' + Math.max(0, Math.min(1, alpha)) + ')'
+// Mixes two cached palette roles into a reusable array (no per-frame allocation, no color-space work).
+export function tone(out, a, b, t) {
+  for (let c = 0; c < 3; c++) out[c] = Math.round(a[c] + (b[c] - a[c]) * t)
+  return out
+}
 
 export function makeLayer(width, height) {
   const canvas = document.createElement('canvas')

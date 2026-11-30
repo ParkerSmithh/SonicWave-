@@ -1,4 +1,4 @@
-import { ink, makeLayer } from './studio-art.js'
+import { ink, makeLayer, tone } from './studio-art.js'
 
 const TAU = Math.PI * 2
 const { sin, cos, hypot } = Math
@@ -19,6 +19,7 @@ export function tunnel(ctx, view, t, a, colors, s, quality) {
   ctx.lineJoin = 'round'
   const index = Math.floor(phase)
   const rimTone = [0, 0, 0]
+  const bandTone = [0, 0, 0]
   for (let layer = count; layer >= 0; layer--) {
     const z = layer + 1 - (phase - index)
     const id = layer + index
@@ -34,7 +35,11 @@ export function tunnel(ctx, view, t, a, colors, s, quality) {
       return [x + cos(theta) * rr, y + sin(theta) * rr]
     })
     const alpha = Math.min(1, z / 2) * Math.max(0, 1 - z / (count + 3)) ** 1.45
-    const baseColor = colors[wrap(Math.floor(id / 3), 4)]
+    // Rings sit on a continuous gradient that scrolls toward the viewer as the palette evolves.
+    const band = id / 5 + t * .05
+    const from = Math.floor(band)
+    const step = band - from
+    const baseColor = tone(bandTone, colors[wrap(from, 4)], colors[wrap(from + 1, 4)], step * step * (3 - 2 * step))
     const flash = Math.min(.65, ripple * a.colorPulse * 1.8)
     for (let c = 0; c < 3; c++) rimTone[c] = Math.round(baseColor[c] + (colors[2][c] - baseColor[c]) * flash)
     const color = rimTone
@@ -88,8 +93,8 @@ export class Liquid {
         const g = (.5 + .5 * cos(v * 6 + u * 3 - time)) ** 3
         const k = (j * width + i) * 4
         for (let channel = 0; channel < 3; channel++) {
-          pixels[k + channel] = (colors[0][channel] * f + colors[1][channel] * (1 - f)) * (.64 + .24 * sheen)
-            + colors[3][channel] * g * .3
+          pixels[k + channel] = (colors[0][channel] * f + colors[1][channel] * (1 - f)) * (.6 + .2 * sheen)
+            + colors[3][channel] * g * .3 + colors[2][channel] * sheen * sheen * .22
         }
         pixels[k + 3] = (18 + 68 * sheen + 25 * g) * (.72 + a.level * .48)
       }
@@ -174,6 +179,21 @@ export function landscape(ctx, view, t, a, colors, s, quality) {
     return mountain * (.64 + a.bass * .62) + sin(x * 12 + z * 1.8) * (.048 + a.mid * .11)
       + sin(x * 47 - z * 7) * a.high * .042 + wave * .31
   }
+  // Sky: shadow role overhead, secondary at the horizon, with a low highlight "sun" that tracks the palette.
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon + radius * .5)
+  sky.addColorStop(0, ink(colors[3], 0))
+  sky.addColorStop(.62, ink(colors[3], .1 + a.level * .05))
+  sky.addColorStop(1, ink(colors[1], .14 + a.bass * .08))
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, width, horizon + radius * .5)
+  const sunX = cx + Math.sin(t * .05) * width * .12
+  const sunY = horizon + radius * .18
+  const sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, radius * .9)
+  sun.addColorStop(0, ink(colors[2], .3 + a.level * .2))
+  sun.addColorStop(.25, ink(colors[1], .12))
+  sun.addColorStop(1, ink(colors[1], 0))
+  ctx.fillStyle = sun
+  ctx.fillRect(sunX - radius * .9, sunY - radius * .9, radius * 1.8, radius * 1.8)
   const haze = ctx.createRadialGradient(cx, horizon + height * .11, 0, cx, horizon, width * .43)
   haze.addColorStop(0, ink(colors[1], .15 + a.level * .12))
   haze.addColorStop(.32, ink(colors[0], .13))
@@ -196,7 +216,10 @@ export function landscape(ctx, view, t, a, colors, s, quality) {
     row.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
     ctx.lineWidth = .63 + fog * .49
     const tint = 1 - j / rows
-    for (let c = 0; c < 3; c++) elevationTone[c] = Math.round(colors[0][c] + (colors[1][c] - colors[0][c]) * tint)
+    for (let c = 0; c < 3; c++) {
+      const near = colors[0][c] + (colors[1][c] - colors[0][c]) * tint
+      elevationTone[c] = Math.round(near + (colors[3][c] - near) * (1 - tint) * .35)
+    }
     ctx.strokeStyle = ink(j % 7 === 0 ? colors[2] : elevationTone, .12 + fog * .64)
     ctx.stroke()
     if (prior) {

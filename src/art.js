@@ -3,7 +3,7 @@ import { SceneTransition } from './transitions.js'
 import { tunnel, Liquid, landscape, Echoes } from './worlds.js'
 import { ColorEngine } from './colors.js'
 import { defaults } from './studio-settings.js'
-import { Painting, fractal, sculpture, makeLayer, ink } from './studio-art.js'
+import { Painting, fractal, sculpture, makeLayer, ink, tone } from './studio-art.js'
 
 const TAU = Math.PI * 2
 const { sin, cos, PI } = Math
@@ -15,6 +15,8 @@ function random() {
   return seed / 4294967296
 }
 
+const clusterTones = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
+const ribbonTones = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
 const particles = Array.from({ length: 3300 }, () => [random(), random(), random(), random(), random()])
 const rings = Array.from({ length: 105 }, (_, ring) => {
   const phi = (ring + 0.45) / 105 * PI
@@ -87,8 +89,9 @@ function universe(ctx, project, radius, t, a, colors, config, quality, physics) 
   const ring = shock ? shock.age * radius * 2.5 : 0
   const damping = Math.exp(-dt * 5.4)
   for (let group = 0; group < 4; group++) {
-    ctx.fillStyle = ink(colors[group], [0.67, 0.55, 0.82, 0.43][group])
-    ctx.strokeStyle = ink(colors[group], 0.26)
+    // Each spiral arm drifts toward the next role on its own slow clock, so clusters trade colors.
+    const cluster = tone(clusterTones[group], colors[group], colors[(group + 1) % 4], (0.5 - 0.5 * cos(t * 0.09 + group * 1.7)) * 0.7)
+    ctx.fillStyle = ink(cluster, [0.67, 0.55, 0.82, 0.43][group])
     ctx.beginPath()
     for (let i = group; i < limit; i += 4) {
       const [u, v, w, grain, arm] = particles[i]
@@ -150,6 +153,9 @@ function universe(ctx, project, radius, t, a, colors, config, quality, physics) 
 function flow(ctx, project, radius, t, a, colors, config, quality) {
   const lines = Math.round(26 * quality)
   for (let ribbon = 0; ribbon < 5; ribbon++) {
+    // Two gradient anchors per ribbon, each sliding between neighbouring roles at its own pace.
+    const head = tone(ribbonTones[0], colors[ribbon % 4], colors[(ribbon + 1) % 4], 0.5 + 0.5 * sin(t * 0.11 + ribbon * 1.3))
+    const tail = tone(ribbonTones[1], colors[(ribbon + 1) % 4], colors[(ribbon + 2) % 4], 0.5 + 0.5 * sin(t * 0.083 - ribbon))
     const edges = []
     const gradients = []
     for (let line = 0; line < lines; line++) {
@@ -169,8 +175,8 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
         const grad = ctx.createLinearGradient(strand[0][0], strand[0][1], strand.at(-1)[0] + .001, strand.at(-1)[1])
         const opacity = (accent ? .60 : .17) + a.level * .14
         grad.addColorStop(0, ink(colors[3], 0))
-        grad.addColorStop(.32, ink(colors[ribbon % 4], opacity))
-        grad.addColorStop(.59, ink(colors[(ribbon + 1) % 4], opacity))
+        grad.addColorStop(.32, ink(head, opacity))
+        grad.addColorStop(.59, ink(tail, opacity))
         grad.addColorStop(1, ink(colors[2], 0))
         gradients[accent] = grad
       }
@@ -188,8 +194,8 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
     path(ctx, edges[0].concat(edges[1].slice().reverse()), true)
     const wash = ctx.createLinearGradient(edges[0][0][0], 0, edges[0].at(-1)[0] + 0.001, 0)
     wash.addColorStop(0, ink(colors[3], 0))
-    wash.addColorStop(0.34, ink(colors[ribbon % 4], 0.045 + a.level * 0.10))
-    wash.addColorStop(0.7, ink(colors[(ribbon + 1) % 4], 0.07 + a.high * 0.12))
+    wash.addColorStop(0.34, ink(head, 0.045 + a.level * 0.10))
+    wash.addColorStop(0.7, ink(tail, 0.07 + a.high * 0.12))
     wash.addColorStop(1, ink(colors[2], 0))
     ctx.fillStyle = wash
     ctx.fill()
@@ -252,7 +258,7 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
     const petalColor = [0, 0, 0]
     const scale = radius * (1.29 - layer * 0.2) * (1 + a.bass * 0.35)
     for (let petal = 0; petal < petals; petal++) {
-      const tint = (.5 + .5 * sin(petal / petals * TAU + rotation * 2)) * .55
+      const tint = (.5 + .5 * sin(petal / petals * TAU + rotation * 2 + t * 0.13 + layer * 0.9)) * .85
       for (let c = 0; c < 3; c++) petalColor[c] = Math.round(mix(colors[layer % 4][c], colors[(layer + 1) % 4][c], tint))
       const angle = petal * TAU / petals + rotation * (layer % 2 ? -0.6 : 1) + layer * 0.33
       for (let vein = 0; vein < strands; vein++) {
@@ -290,6 +296,36 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
       ctx.lineWidth = 0.7
       ctx.strokeStyle = ink(colors[2], (1 - bloomAge / 1.8) * 0.55)
       ctx.stroke()
+    }
+  }
+}
+
+// Landing-only orrery: tilted orbits and travelling beads frame the hero sculpture, fading as the stage opens.
+const orbits = [[0.18, 1.62, 0.96, 0], [-0.42, 1.38, 0.88, 1], [0.66, 1.8, 0.72, 3]]
+function halo(ctx, project, radius, t, a, colors, presence, reduced) {
+  const spin = reduced ? 0 : t
+  for (const [tilt, reach, squash, role] of orbits) {
+    const r = radius * reach * (1 + a.bass * 0.06)
+    const ct = cos(tilt), st = sin(tilt)
+    const point = theta => {
+      const x = cos(theta) * r
+      const z = sin(theta) * r * squash
+      return project(x, z * st, z * ct)
+    }
+    ctx.beginPath()
+    for (let i = 0; i <= 160; i++) {
+      const [x, y] = point(i / 160 * TAU)
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)
+    }
+    ctx.lineWidth = 0.6
+    ctx.strokeStyle = ink(colors[role], (0.11 + a.level * 0.1) * presence)
+    ctx.stroke()
+    for (let bead = 0; bead < 7; bead++) {
+      const theta = bead / 7 * TAU + spin * (0.07 + role * 0.018) * (tilt > 0 ? 1 : -1)
+      const [x, y, depth] = point(theta)
+      const size = (1.1 + (bead % 3) * 0.6) * (1 + depth * 0.35) + a.high * 1.6
+      ctx.fillStyle = ink(bead % 3 ? colors[2] : colors[1], (0.38 + depth * 0.25) * presence)
+      ctx.fillRect(x - size / 2, y - size / 2, size, size)
     }
   }
 }
@@ -387,8 +423,7 @@ export function mountArt(target, state, audio, onFrame) {
         art.mid = Math.max(art.mid, scheduled[2] * .66)
         art.high = Math.max(art.high, scheduled[3] * .78)
       }
-      const fixedColor = config.colorMode === 'Custom Palette' || config.colorMode === 'Monochrome'
-      art.colorPulse = fixedColor ? 0 : palette.pulse
+      art.colorPulse = config.colorMode === 'Monochrome' ? 0 : palette.pulse
       art.air = a.air
       if (state.reduced) art.beat *= 0.2
     }
@@ -411,12 +446,26 @@ export function mountArt(target, state, audio, onFrame) {
 
     const glow = config.glowStrength * (state.reducedFlashing ? .75 : 1)
     if (config.glow && glow > 0) {
+      // Atmospheric lighting: two slow pools of colored light drift behind the work,
+      // then the key-light field sits directly behind the subject.
+      const drift = frameTime * 0.045
+      const pools = [
+        [cx + cos(drift) * width * 0.28, cy - height * 0.22 + sin(drift * 1.3) * height * 0.08, Math.max(width, height) * 0.55, tuned[1], 0.075],
+        [cx - cos(drift * 0.8) * width * 0.32, cy + height * 0.3, Math.max(width, height) * 0.6, tuned[3], 0.12]
+      ]
+      for (const [x, y, r, color, strength] of pools) {
+        const pool = ctx.createRadialGradient(x, y, 0, x, y, r)
+        pool.addColorStop(0, ink(color, (strength + art.level * 0.05) * glow))
+        pool.addColorStop(1, ink(color, 0))
+        ctx.fillStyle = pool
+        ctx.fillRect(Math.max(0, x - r), Math.max(0, y - r), r * 2, r * 2)
+      }
       const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8)
       field.addColorStop(0, ink(tuned[3], (0.15 + art.level * 0.12) * glow))
-      field.addColorStop(0.48, ink(tuned[0], (0.14 + art.level * 0.08) * glow))
+      field.addColorStop(0.48, ink(tuned[0], (0.12 + art.level * 0.08) * glow))
       field.addColorStop(1, ink(tuned[3], 0))
       ctx.fillStyle = field
-      ctx.fillRect(0, 0, width, height)
+      ctx.fillRect(cx - radius * 1.8, cy - radius * 1.8, radius * 3.6, radius * 3.6)
     }
     if (config.particles) {
       const sky = guided?.chapter === 0 ? .18 + guided.progress * .36 : 1
@@ -484,6 +533,7 @@ export function mountArt(target, state, audio, onFrame) {
         const scale = distance / (distance - depth) * camera.zoom
         return [cx + dx + (tx * cosR - ty * sinR) * scale, cy + dy + (tx * sinR + ty * cosR) * scale, depth / radius]
       }
+      if (index === 0 && layout < 0.995) halo(ctx, project, radius, frameTime, art, tuned, 1 - layout, state.reduced)
       if (index === 0 && config.sculpt && !home) {
         sculpture(ctx, project, radius, frameTime, art, tuned, state, detail)
       } else if (index === 1) {
@@ -524,6 +574,8 @@ export function mountArt(target, state, audio, onFrame) {
   resume()
   return {
     get painting() { return painting ??= new Painting() },
+    colors: () => palette.output,
+    colorName: () => palette.name,
     guidedCanvas: () => guidedPainting?.started ? guidedPainting.canvas : null,
     clearGuided: () => { releasePaint(guidedPainting); guidedPainting = undefined },
     shock: (x, y) => { physics.shock = { x, y, age: 0 } },
