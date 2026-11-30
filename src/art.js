@@ -1,25 +1,13 @@
-import p5 from 'p5'
+import { SceneTransition } from './transitions.js'
 
-export const scenes = [
-  ['The Organism', 'Life'], ['Particle Universe', 'Energy'], ['Frequency Flow', 'Movement'],
-  ['Geometric Chaos', 'Structure'], ['Sound Bloom', 'Growth']
-]
-export const palettes = {
-  Ultraviolet: ['#7660ff', '#45edff', '#e2faff', '#e147c4'],
-  Ember: ['#ff5730', '#ff9d63', '#ffe2bc', '#8f2521'],
-  'Neon Dreams': ['#aa52ff', '#4affed', '#ff69d6', '#3122bc'],
-  'Solar Flare': ['#ffac46', '#ff6423', '#fff2c9', '#c72d43'],
-  'Ocean Depths': ['#419dff', '#26d9c3', '#94faff', '#2549ae'],
-  Monochrome: ['#a4a9b0', '#e6e9ec', '#ffffff', '#676d78'],
-  Cyberpunk: ['#ff417e', '#555dff', '#ffa6f6', '#ae36e0'],
-  Aurora: ['#53ebaa', '#50bed1', '#e0b1ff', '#687cf1']
-}
+import { tunnel, Liquid, landscape, Echoes } from './worlds.js'
+import { defaults, palettes } from './studio-settings.js'
+import { Painting, fractal, sculpture, makeLayer, ink } from './studio-art.js'
 
 const TAU = Math.PI * 2
 const { sin, cos, PI } = Math
 const mix = (a, b, t) => a + (b - a) * t
 const rgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
-const ink = (color, opacity) => 'rgba(' + color.join(',') + ',' + Math.max(0, Math.min(1, opacity)) + ')'
 
 let seed = 733
 function random() {
@@ -53,8 +41,8 @@ function organism(ctx, project, radius, t, a, colors, config, quality) {
     for (let i = 0; i < rings[j].length; i += hop) {
       const [x, y, z, phi, theta, grain] = rings[j][i]
       const lobes = sin(4 * theta + 3 * phi + t * 0.58) * sin(phi) ** 2
-      const pleat = cos(6 * phi - 3 * theta + t * 0.45)
-      const ruffle = sin(15 * theta + 11 * phi + t + a.mid * 4)
+      const pleat = cos(6 * phi - 3 * theta + t * 0.45 + sin(theta * 2 + t * .24) * a.mid * .8)
+      const ruffle = sin(15 * theta + 11 * phi + t + a.mid * 4 + sin(phi * 9 - t * .6) * .75)
       const wave = a.beat * sin(phi * 11 - (1 - a.beat) * 12) * 0.095
       const r = radius * breathe * (0.75 + lobes * (0.23 + a.mid * 0.15) + pleat * 0.13 + ruffle * (0.032 + a.high * 0.09) + wave)
       const twist = theta + y * 1.1 + 0.17 * sin(t * 0.52 + phi * 3)
@@ -65,9 +53,10 @@ function organism(ctx, project, radius, t, a, colors, config, quality) {
     }
     strands.push(strand)
     const accent = j % 17 < 4
+    const light = Math.max(0, sin(j * .11 + t * .24))
     const phase = 0.5 + 0.5 * sin(j * 0.09 + t * 0.45)
     const thread = (accent ? bright : primary).map((channel, k) => Math.round(mix(channel, dark[k], phase * (accent ? 0.17 : 0.50))))
-    ctx.strokeStyle = ink(thread, 0.18 + phase * 0.14 + a.level * 0.18)
+    ctx.strokeStyle = ink(thread, 0.15 + phase * .11 + light * .11 + a.level * .15)
     ctx.lineWidth = accent ? 0.89 : 0.59
     path(ctx, strand, true)
     ctx.stroke()
@@ -91,8 +80,12 @@ function organism(ctx, project, radius, t, a, colors, config, quality) {
   }
 }
 
-function universe(ctx, project, radius, t, a, colors, config, quality) {
-  const limit = config.particles ? Math.round(3200 * quality) : 320
+function universe(ctx, project, radius, t, a, colors, config, quality, physics) {
+  const { offsets, pointer, shock, dt } = physics
+  const limit = config.particles ? Math.round(3200 * quality * config.density) : 320
+  const reach = radius * 0.65
+  const ring = shock ? shock.age * radius * 2.5 : 0
+  const damping = Math.exp(-dt * 5.4)
   for (let group = 0; group < 4; group++) {
     ctx.fillStyle = ink(colors[group], [0.67, 0.55, 0.82, 0.43][group])
     ctx.strokeStyle = ink(colors[group], 0.26)
@@ -100,15 +93,49 @@ function universe(ctx, project, radius, t, a, colors, config, quality) {
     for (let i = group; i < limit; i += 4) {
       const [u, v, w, grain, arm] = particles[i]
       const branch = Math.floor(arm * 4)
-      const orbit = (0.04 + u ** 0.94 * 1.88) * radius * (1 - a.bass * 0.39 + a.beat * (0.09 + u * 0.32))
-      const theta = branch * TAU / 4 + u * (5.4 + a.mid * 1.5) + t * (0.14 + 0.22 * (1 - u)) + (v - 0.5) * (0.26 + u * 0.81)
+      const orbit = (0.04 + u ** 1.22 * 1.88) * radius * (1 - a.bass * 0.39 + a.beat * (0.09 + u * 0.32))
+      const theta = branch * TAU / 4 + u * (5.4 + a.mid * 1.5) + t * (0.14 + 0.22 * (1 - u)) + (v - 0.5) * (0.14 + u * .71) + sin(u * 13 - t * .55 + branch) * .14
       const y = (w - 0.5) * radius * (0.11 + u * 0.73) + sin(theta * 2 + t) * radius * (0.055 + a.mid * 0.1)
       const [x, sy, depth] = project(cos(theta) * orbit, y, sin(theta) * orbit)
       const size = (0.65 + grain ** 6 * 2 + a.high * 1.5) * (1 + depth * 0.27)
       const stretch = group === 1 ? size * (1.9 + a.mid * 4) : size * (1 + a.beat * 0.75)
-      ctx.rect(x, sy, stretch, size)
+      const k = i * 4
+      if (dt) {
+        let fx = -offsets[k] * 28
+        let fy = -offsets[k + 1] * 28
+        if (config.interaction && pointer) {
+          const dx = pointer.x - x - offsets[k]
+          const dy = pointer.y - sy - offsets[k + 1]
+          const distance = Math.hypot(dx, dy)
+          if (distance < reach) {
+            const pull = (1 - distance / reach) * config.force * (pointer.repel ? -34 : pointer.drag ? 49 : 23)
+            fx += dx * pull
+            fy += dy * pull
+          }
+        }
+        if (config.interaction && shock) {
+          const dx = x + offsets[k] - shock.x
+          const dy = sy + offsets[k + 1] - shock.y
+          const distance = Math.hypot(dx, dy)
+          const wave = Math.max(0, 1 - Math.abs(distance - ring) / (radius * 0.24)) * (1 - shock.age)
+          fx += dx / (distance || 1) * wave * radius * 24 * config.force
+          fy += dy / (distance || 1) * wave * radius * 24 * config.force
+        }
+        offsets[k + 2] = (offsets[k + 2] + fx * dt) * damping
+        offsets[k + 3] = (offsets[k + 3] + fy * dt) * damping
+        offsets[k] += offsets[k + 2] * dt
+        offsets[k + 1] += offsets[k + 3] * dt
+      }
+      ctx.rect(x + offsets[k], sy + offsets[k + 1], stretch, size)
     }
     ctx.fill()
+  }
+  if (shock && config.interaction) {
+    ctx.beginPath()
+    ctx.arc(shock.x, shock.y, ring, 0, TAU)
+    ctx.strokeStyle = ink(colors[1], (1 - shock.age) * 0.42)
+    ctx.lineWidth = 1.1
+    ctx.stroke()
   }
   if (a.beat > 0.12) {
     const shock = radius * (0.3 + (1 - a.beat) * 2.0)
@@ -124,6 +151,7 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
   const lines = Math.round(26 * quality)
   for (let ribbon = 0; ribbon < 5; ribbon++) {
     const edges = []
+    const gradients = []
     for (let line = 0; line < lines; line++) {
       const strand = []
       for (let i = 0; i < 104; i++) {
@@ -132,18 +160,22 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
         const phase = ribbon * 0.76 + u * (4.2 + a.mid * 3.5) - t * (0.65 + ribbon * 0.021)
         const wave = sin(phase) * (0.24 + a.bass * 0.51)
         const ripple = sin(u * 35 - t * 3 + ribbon) * (0.019 + a.high * 0.091)
-        const fold = sin(phase * 0.71) * band
+        const fold = sin(phase * .71 + ribbon * .12) * band
         const hit = a.beat * 0.23 * sin(u * 9 + a.beat * 8) * (1 - Math.abs(u))
         strand.push(project(u * radius * 2.4, radius * (wave + ripple + fold + (ribbon - 2) * 0.19 + hit), radius * (band * cos(phase) + ribbon * 0.18 - 0.36)))
       }
-      const grad = ctx.createLinearGradient(strand[0][0], 0, strand.at(-1)[0] + 0.001, 0)
-      const opacity = (line % 7 === 0 ? 0.64 : 0.19) + a.level * 0.16
-      grad.addColorStop(0, ink(colors[3], 0))
-      grad.addColorStop(0.32, ink(colors[ribbon % 4], opacity))
-      grad.addColorStop(0.64, ink(colors[(ribbon + 1) % 4], opacity))
-      grad.addColorStop(1, ink(colors[2], 0))
+      const accent = line % 7 === 0 ? 1 : 0
+      if (!gradients[accent]) {
+        const grad = ctx.createLinearGradient(strand[0][0], strand[0][1], strand.at(-1)[0] + .001, strand.at(-1)[1])
+        const opacity = (accent ? .60 : .17) + a.level * .14
+        grad.addColorStop(0, ink(colors[3], 0))
+        grad.addColorStop(.32, ink(colors[ribbon % 4], opacity))
+        grad.addColorStop(.59, ink(colors[(ribbon + 1) % 4], opacity))
+        grad.addColorStop(1, ink(colors[2], 0))
+        gradients[accent] = grad
+      }
       path(ctx, strand)
-      ctx.strokeStyle = grad
+      ctx.strokeStyle = gradients[accent]
       ctx.lineWidth = line % 7 === 0 ? 1.2 : 0.52
       ctx.stroke()
       if (line === 0 || line === lines - 1) edges.push(strand)
@@ -188,8 +220,8 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
     const band = i % 3
     const response = [a.bass, a.mid, a.high][band]
     const angle = Math.floor(u * 8) * TAU / 8 + t * (0.12 + band * 0.06) + a.beat * u * 0.72
-    const orbit = radius * (0.16 + Math.floor(v * 9) * 0.15 + a.beat * w * 0.56)
-    const height = radius * (Math.floor(w * 13) / 6 - 1 + sin(angle * 3 + t + arm) * 0.11)
+    const orbit = radius * (.23 + Math.floor(v * 7) * .18 + a.beat * w * .39)
+    const height = radius * ((Math.floor(w * 9) / 4 - 1) * (.36 + v * .58) + sin(angle * 3 + t + arm) * .13)
     const size = radius * (0.011 + (1 - band * 0.24) * grain ** 5 * 0.15) * (1 + response * 1.6)
     const spin = t * (0.3 + a.mid * 0.62) + u * TAU
     const shape = solids[band]
@@ -200,8 +232,8 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
     ))
     ctx.beginPath()
     for (const [from, to] of shape.edges) {
-      ctx.moveTo(...vertices[from].slice(0, 2))
-      ctx.lineTo(...vertices[to].slice(0, 2))
+      ctx.moveTo(vertices[from][0], vertices[from][1])
+      ctx.lineTo(vertices[to][0], vertices[to][1])
     }
     ctx.strokeStyle = ink(colors[band], 0.21 + grain * 0.46 + response * 0.22)
     ctx.lineWidth = 0.55 + grain * 0.63
@@ -222,9 +254,9 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
         const edge = vein / Math.max(1, strands - 1) * 2 - 1
         for (let i = 0; i < 56; i++) {
           const u = i / 55
-          const widening = sin(PI * u) ** 1.45
+          const widening = sin(PI * u) ** (1.24 + layer * .09)
           const theta = angle + u * (0.45 + 0.29 * sin(t * 0.41 + layer)) + edge * widening * (0.33 + a.mid * 0.23)
-          const r = scale * (0.045 + u * (0.92 - Math.abs(edge) * 0.17) + sin(u * 55 - t * 3) * 0.027 * a.high)
+          const r = scale * (0.045 + u * (0.92 - Math.abs(edge) * 0.17) + sin(u * (47 + layer * 3) - t * 3) * (.012 + .018 * a.high) * widening)
           const z = (sin(u * PI * 1.5 + layer * 0.3) * 0.19 + layer * 0.045) * scale
           points.push(project(cos(theta) * r, sin(theta) * r, z))
         }
@@ -259,139 +291,247 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
 const renderers = [organism, universe, flow, chaos, bloom]
 
 export function mountArt(target, state, audio, onFrame) {
-  let instance
+  let raf = 0
+  let last = 0
+  let tick = 0
+  let running = false
+  let width = 0
+  let height = 0
   let frameTime = 0
   let bloomAge = 2
   let previousMode = 0
-  let outgoing = 0
-  let transition = 1
+  const transition = new SceneTransition()
+  let painting
+  let guidedPainting
+  let liquid
+  const echoes = new Echoes()
+  const physics = { offsets: new Float32Array(3200 * 4), shock: null, pointer: null, dt: 0 }
+  let art = {}
   let quality = 1
   let average = 16.7
   let reset = -1
   const camera = { x: 0, y: 0, zoom: 1 }
   const palette = palettes[state.palette].map(rgb)
   let layout = 0
-  const density = () => state.quality === 'High' ? Math.min(2, devicePixelRatio) : Math.min(1.35, devicePixelRatio)
+  const density = () => state.quality === 'Low' ? 1 : state.quality === 'High' ? Math.min(2, devicePixelRatio) : Math.min(1.35, devicePixelRatio)
 
-  instance = new p5(p => {
-    p.setup = () => {
-      target.closest('main').hidden = false
-      p.pixelDensity(density())
-      const canvas = p.createCanvas(target.clientWidth, target.clientHeight)
-      canvas.parent(target)
-      canvas.elt.setAttribute('aria-hidden', 'true')
+  const canvas = makeLayer(0, 0)
+  const ctx = canvas.getContext('2d')
+  canvas.setAttribute('aria-hidden', 'true')
+  target.append(canvas)
+  target.closest('main').hidden = false
+
+  function draw(now) {
+    if (!running) return
+    raf = requestAnimationFrame(draw)
+    if (last && now - last < 15.5) return
+    const delta = last ? now - last : 16.7
+    last = now
+    width = target.clientWidth
+    height = target.clientHeight
+    if (!width || !height) return
+    const ratio = density()
+    const pixelWidth = Math.max(1, Math.round(width * ratio))
+    const pixelHeight = Math.max(1, Math.round(height * ratio))
+    const realDt = Math.min(0.07, delta / 1000)
+    average = mix(average, delta, 0.025)
+    if (state.quality === 'Auto' && ++tick % 90 === 0) {
+      if (average > 23) quality = Math.max(0.48, quality - 0.16)
+      else if (average < 18) quality = Math.min(1, quality + 0.08)
     }
-    p.windowResized = () => p.resizeCanvas(target.clientWidth, target.clientHeight)
-    p.draw = () => {
-      const realDt = Math.min(0.07, p.deltaTime / 1000 || 1 / 60)
-      average = mix(average, p.deltaTime || 16.7, 0.025)
-      if (state.quality === 'Auto' && p.frameCount % 90 === 0) {
-        if (average > 23) quality = Math.max(0.48, quality - 0.16)
-        else if (average < 18) quality = Math.min(1, quality + 0.08)
+    const detail = state.quality === 'Low' ? 0.48 : state.quality === 'High' ? 1 : quality
+    const guided = state.guided
+    const config = guided ? { ...defaults, reduced: state.reduced, exhibition: true, glowStrength: guided.glow } : state
+    const a = audio.frame(now / 1000, config.sensitivity, realDt)
+    if (state.reset !== reset) {
+      reset = state.reset
+      frameTime = 0
+      bloomAge = 2
+      camera.x = 0
+      camera.y = 0
+      camera.zoom = 1
+    }
+    const frozen = guided ? guided.paused : state.frozen && state.started && !state.exhibition
+    if (!frozen) frameTime += realDt * (state.reduced ? 0.26 : 1) * (0.63 + (guided?.intensity ?? state.intensity) * 0.37)
+    if (!frozen) bloomAge = a.onset && !state.reduced ? 0 : bloomAge + realDt
+    if (previousMode !== state.mode) {
+      transition.start(canvas, previousMode, state.mode, state)
+      physics.offsets.fill(0)
+      physics.shock = null
+      previousMode = state.mode
+    }
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth
+      canvas.height = pixelHeight
+    }
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0)
+    const colors = palettes[guided?.palette ?? state.palette].map(rgb)
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) palette[i][j] = mix(palette[i][j], colors[i][j], realDt * 4)
+    const tuned = palette.map(color => color.map(channel => Math.round(channel)))
+    tuned[0] = tuned[0].map((value, channel) => Math.round(mix(value, tuned[1][channel], a.centroid * 0.55)))
+    const scheduled = audio.composition.mapped ? audio.composerFrame()?.pulse : null
+    const cue = guided ? { camera: guided.camera } : state.cue
+    const cueAge = guided ? guided.progress : cue ? Math.min(1, (performance.now() - cue.from) / (cue.seconds * 1000)) : 0
+    const crescendo = cue?.crescendo ? Math.sin(Math.PI * cueAge) * .38 : 0
+    if (!frozen || !('level' in art)) {
+      art = { onset: a.onset }
+      for (const key of ['bass', 'mid', 'high', 'level', 'beat']) {
+        art[key] = Math.min(1, a[key] * ((guided?.intensity ?? state.intensity) + crescendo) * (config[key] ?? 1))
       }
-      const detail = state.quality === 'Low' ? 0.48 : state.quality === 'High' ? 1 : quality
-      if (p.pixelDensity() !== density()) p.pixelDensity(density())
-      const a = audio.frame(performance.now() / 1000, state.sensitivity, realDt)
-      if (state.reset !== reset) {
-        reset = state.reset
-        frameTime = 0
-        bloomAge = 2
-        camera.x = 0
-        camera.y = 0
-        camera.zoom = 1
+      if (scheduled) {
+        art.bass = Math.max(art.bass, scheduled[0] * .82)
+        art.beat = Math.max(art.beat, scheduled[1] * .91)
+        art.mid = Math.max(art.mid, scheduled[2] * .66)
+        art.high = Math.max(art.high, scheduled[3] * .78)
       }
-      frameTime += realDt * (state.reduced ? 0.26 : 1) * (0.63 + state.intensity * 0.37)
-      bloomAge = a.onset && !state.reduced ? 0 : bloomAge + realDt
-      if (previousMode !== state.mode) {
-        outgoing = previousMode
-        previousMode = state.mode
-        transition = 0
-      }
-      transition = Math.min(1, transition + realDt * (state.reduced ? 12 : 1.35))
-      const colors = palettes[state.palette].map(rgb)
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) palette[i][j] = mix(palette[i][j], colors[i][j], realDt * 4)
-      const tuned = palette.map(color => color.map(channel => Math.round(channel)))
-      tuned[0] = tuned[0].map((value, channel) => Math.round(mix(value, tuned[1][channel], a.centroid * 0.55)))
-      const art = {}
-      for (const key of ['bass', 'mid', 'high', 'level', 'beat']) art[key] = Math.min(1, a[key] * state.intensity)
+      art.air = a.air
       if (state.reduced) art.beat *= 0.2
-
-      const ctx = p.drawingContext
-      const { width, height } = p
-      const home = !state.started
-      const wide = width >= 860
-      layout = mix(layout, home ? 0 : 1, 1 - Math.exp(-realDt * (state.reduced ? 25 : 4.8)))
-      const cx = width * mix(wide ? 0.72 : 0.50, 0.50, layout)
-      const cy = height * mix(wide ? 0.49 : 0.32, 0.47, layout)
-      const radius = Math.min(width * mix(wide ? 0.247 : 0.37, 0.35, layout), height * mix(wide ? 0.395 : 0.25, 0.37, layout))
-      const ease = 1 - Math.exp(-realDt * 5)
-      camera.x = mix(camera.x, state.dragX + (state.reduced ? 0 : state.pointerX * 0.14), ease)
-      camera.y = mix(camera.y, state.dragY + (state.reduced ? 0 : state.pointerY * 0.13), ease)
-      camera.zoom = mix(camera.zoom, state.zoom * (1 + (state.auto && !state.reduced ? art.bass * 0.075 : 0)), ease)
-      ctx.globalAlpha = 1
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.fillStyle = state.trails && !home && !state.reduced ? 'rgba(5,5,8,0.39)' : '#050508'
-      ctx.fillRect(0, 0, width, height)
-
-      if (state.glow) {
-        const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8)
-        field.addColorStop(0, ink(tuned[3], 0.15 + art.level * 0.12))
-        field.addColorStop(0.48, ink(tuned[0], 0.14 + art.level * 0.08))
-        field.addColorStop(1, ink(tuned[3], 0))
-        ctx.fillStyle = field
-        ctx.fillRect(0, 0, width, height)
-      }
-      if (state.particles) {
-        for (let group = 0; group < 3; group++) {
-          ctx.fillStyle = ink(tuned[group], 0.17 + group * 0.08 + art.high * 0.12)
-          ctx.beginPath()
-          for (let i = group; i < 620 * detail; i += 3) {
-            const [u, v, w, size, grain] = particles[i]
-            const xx = (u * width + sin(frameTime * 0.22 + w * 20) * (3 + w * 19))
-            const yy = (v * height + cos(frameTime * 0.16 + grain * 12) * 8)
-            ctx.rect(xx, yy, size ** 4 * 1.7 + 0.42, size ** 4 * 1.7 + 0.42)
-          }
-          ctx.fill()
-        }
-      }
-
-      function drawScene(index, alpha) {
-        if (alpha <= 0) return
-        const auto = state.auto && !state.reduced ? frameTime : 0
-        const yaw = camera.x + (index === 0 ? -0.48 + sin(auto * 0.29) * 0.45 : index === 1 ? -0.38 + auto * 0.12 : sin(auto * 0.2) * 0.24)
-        const pitch = camera.y + [0.35, 0.86, -0.12, 0.26, -0.24][index] + sin(auto * 0.19) * 0.11
-        const roll = [-0.37, -0.31, -0.22, 0.25, 0][index]
-        const cosY = cos(yaw), sinY = sin(yaw), cosP = cos(pitch), sinP = sin(pitch)
-        const cosR = cos(roll), sinR = sin(roll)
-        const distance = radius * 4.4
-        const jitter = state.auto && !state.reduced ? art.beat * 2.5 : 0
-        const dx = sin(frameTime * 41) * jitter
-        const dy = cos(frameTime * 37) * jitter
-        const project = (x, y, z) => {
-          const tx = x * cosY + z * sinY
-          const tz = -x * sinY + z * cosY
-          const ty = y * cosP - tz * sinP
-          const depth = y * sinP + tz * cosP
-          const scale = distance / (distance - depth) * camera.zoom
-          return [cx + dx + (tx * cosR - ty * sinR) * scale, cy + dy + (tx * sinR + ty * cosR) * scale, depth / radius]
-        }
-        ctx.globalAlpha = alpha
-        ctx.globalCompositeOperation = state.glow ? 'lighter' : 'source-over'
-        renderers[index](ctx, project, radius, frameTime, art, tuned, state, detail, bloomAge)
-      }
-      const amount = transition * transition * (3 - 2 * transition)
-      if (amount < 1) drawScene(outgoing, 1 - amount)
-      drawScene(state.mode, amount)
-      ctx.globalAlpha = 1
-      ctx.globalCompositeOperation = 'source-over'
-      onFrame(a, average)
     }
-  })
 
+    const home = !state.started
+    const wide = width >= 860
+    layout = mix(layout, home ? 0 : 1, 1 - Math.exp(-realDt * (state.reduced ? 25 : 4.8)))
+    const cx = width * mix(wide ? 0.72 : 0.50, 0.50, layout)
+    const cy = height * mix(wide ? 0.49 : 0.32, state.studio && !state.exhibition ? 0.50 : 0.47, layout)
+    const radius = (guided?.scale ?? 1) * Math.min(width * mix(wide ? 0.247 : 0.37, 0.35, layout), height * mix(wide ? 0.395 : 0.25, 0.37, layout))
+    const ease = 1 - Math.exp(-realDt * 5)
+    const pointer = state.stagePointer
+    camera.x = mix(camera.x, state.dragX + (state.reduced ? 0 : state.pointerX * 0.14), ease)
+    camera.y = mix(camera.y, state.dragY + (state.reduced ? 0 : state.pointerY * 0.13), ease)
+    camera.zoom = mix(camera.zoom, (guided ? 1 : state.zoom) * (1 + (state.auto && !state.reduced ? art.bass * 0.075 : 0)), ease)
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = config.trails && !home && !state.reduced ? 'rgba(5,5,8,0.39)' : '#050508'
+    ctx.fillRect(0, 0, width, height)
+
+    const glow = config.glowStrength
+    if (config.glow && glow > 0) {
+      const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8)
+      field.addColorStop(0, ink(tuned[3], (0.15 + art.level * 0.12) * glow))
+      field.addColorStop(0.48, ink(tuned[0], (0.14 + art.level * 0.08) * glow))
+      field.addColorStop(1, ink(tuned[3], 0))
+      ctx.fillStyle = field
+      ctx.fillRect(0, 0, width, height)
+    }
+    if (config.particles) {
+      const sky = guided?.chapter === 0 ? .18 + guided.progress * .36 : 1
+      for (let group = 0; group < 3; group++) {
+        ctx.fillStyle = ink(tuned[group], (0.16 + group * .075 + art.high * .12 + (group === 2 ? art.air * .16 : 0)) * sky)
+        ctx.beginPath()
+        for (let i = group; i < 620 * detail * config.density; i += 3) {
+          const [u, v, w, size, grain] = particles[i]
+          const xx = (u * width + sin(frameTime * 0.22 + w * 20) * (3 + w * 19))
+          const yy = (v * height + cos(frameTime * 0.16 + grain * 12) * 8)
+          ctx.rect(xx, yy, size ** 4 * 1.7 + 0.42, size ** 4 * 1.7 + 0.42)
+        }
+        ctx.fill()
+      }
+    }
+
+    const view = { width, height, cx, cy, radius }
+    const cueOrbit = cue && !state.reduced && cue.camera === 'Orbit'
+    const cueX = cueOrbit ? Math.sin(cueAge * TAU) * 1.15 : 0
+    const cueY = cueOrbit ? Math.cos(cueAge * TAU) * .32 : 0
+    const world = cue ? { ...config, zoom: guided ? 1 : state.zoom, auto: cue.camera !== 'Still', dragX: cueX, dragY: cueY,
+      cameraMotion: guided?.motion ?? state.cameraMotion, freeFlight: cue.camera !== 'Still', flyover: cue.camera !== 'Still', travel: cue.camera === 'Still' ? 0 : config.travel } : state
+    const step = frozen ? 0 : realDt * (state.reduced ? .23 : 1)
+    function drawScene(index) {
+      ctx.globalCompositeOperation = config.glow && config.glowStrength > 0 ? 'lighter' : 'source-over'
+      if (index === 7) return tunnel(ctx, view, frameTime, art, tuned, world, detail)
+      if (index === 8) return (liquid ??= new Liquid()).draw(ctx, view, frameTime, art, tuned, world, detail, step)
+      if (index === 9) return landscape(ctx, view, frameTime, art, tuned, world, detail)
+      if (index === 5) {
+        ctx.globalCompositeOperation = 'source-over'
+        const paint = state.guided ? (guidedPainting ??= new Painting(0)) : (painting ??= new Painting())
+        const guide = state.interaction && pointer && !state.exhibition
+          ? paint.point(pointer.x, pointer.y, width, height) : null
+        paint.paint(art, tuned, state.exhibition ? { ...config, frozen: Boolean(guided?.paused), paintPaused: false } : state,
+          step * (state.reduced ? 0.75 : 1), detail, guide)
+        paint.draw(ctx, width, height)
+        if (!paint.started && !state.exhibition) {
+          const box = paint.bounds(width, height)
+          const margin = Math.min(13, box.width * 0.03)
+          ctx.strokeStyle = ink(tuned[0], 0.29)
+          ctx.lineWidth = 1
+          ctx.strokeRect(box.x + margin, box.y + margin, box.width - margin * 2, box.height - margin * 2)
+        }
+        return
+      }
+      if (index === 6) {
+        fractal(ctx, cx, cy, radius * camera.zoom, frameTime, art, tuned, config, detail)
+        return
+      }
+      const auto = world.auto && !state.reduced ? frameTime * world.cameraMotion : 0
+      const yaw = (cue ? cueX : camera.x) + (index === 0 ? -0.48 + sin(auto * 0.29) * 0.45 : index === 1 ? -0.38 + auto * 0.12 : sin(auto * 0.2) * 0.24)
+      const pitch = (cue ? cueY : camera.y) + [0.35, 0.86, -0.12, 0.26, -0.24][index] + sin(auto * 0.19) * 0.11
+      const roll = [-0.37, -0.31, -0.22, 0.25, 0][index]
+      const cosY = cos(yaw), sinY = sin(yaw), cosP = cos(pitch), sinP = sin(pitch)
+      const cosR = cos(roll), sinR = sin(roll)
+      const distance = radius * 4.4
+      const jitter = state.auto && !state.reduced ? art.beat * 2.5 : 0
+      const dx = sin(frameTime * 41) * jitter
+      const dy = cos(frameTime * 37) * jitter
+      const project = (x, y, z) => {
+        const tx = x * cosY + z * sinY
+        const tz = -x * sinY + z * cosY
+        const ty = y * cosP - tz * sinP
+        const depth = y * sinP + tz * cosP
+        const scale = distance / (distance - depth) * camera.zoom
+        return [cx + dx + (tx * cosR - ty * sinR) * scale, cy + dy + (tx * sinR + ty * cosR) * scale, depth / radius]
+      }
+      if (index === 0 && config.sculpt && !home) {
+        sculpture(ctx, project, radius, frameTime, art, tuned, state, detail)
+      } else if (index === 1) {
+        physics.dt = frozen ? 0 : Math.min(realDt, 0.033)
+        physics.pointer = state.exhibition ? null : pointer
+        if (physics.shock) {
+          physics.shock.age += physics.dt
+          if (physics.shock.age >= 1) physics.shock = null
+        }
+        universe(ctx, project, radius, frameTime, art, tuned, config, detail, physics)
+      } else {
+        const sceneDetail = index === 0 ? detail : detail * (0.68 + config.complexity * 0.42)
+        renderers[index](ctx, project, radius, frameTime, art, tuned, config, sceneDetail, bloomAge)
+      }
+    }
+    drawScene(state.mode)
+    if (!home) echoes.draw(ctx, view, art, tuned, config, step)
+    ctx.globalCompositeOperation = 'source-over'
+    transition.draw(ctx, view, delta / 1000, art, tuned, state, detail)
+    onFrame(a, average)
+  }
+
+  function pause() {
+    running = false
+    cancelAnimationFrame(raf)
+  }
+  function resume() {
+    if (running) return
+    running = true
+    last = 0
+    raf = requestAnimationFrame(draw)
+  }
+  function releasePaint(paint) {
+    if (!paint) return
+    paint.canvas.width = 0
+    paint.history.forEach(item => { item.canvas.width = 0 })
+  }
+  resume()
   return {
-    canvas: () => target.querySelector('canvas'),
-    pause: () => instance.noLoop(),
-    resume: () => instance.loop(),
-    dispose: () => instance.remove()
+    get painting() { return painting ??= new Painting() },
+    guidedCanvas: () => guidedPainting?.started ? guidedPainting.canvas : null,
+    clearGuided: () => { releasePaint(guidedPainting); guidedPainting = undefined },
+    shock: (x, y) => { physics.shock = { x, y, age: 0 } },
+    canvas: () => canvas,
+    pause,
+    resume,
+    dispose: () => {
+      pause()
+      canvas.remove()
+      releasePaint(painting)
+      releasePaint(guidedPainting)
+      if (liquid) liquid.wash.width = 0
+      transition.clear()
+    }
   }
 }

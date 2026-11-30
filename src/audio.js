@@ -1,17 +1,20 @@
+import { patterns, patternGrid, cleanComposition } from './composer.js'
 import { measure, Envelope } from './features.js'
 
 const semitone = (note) => 440 * 2 ** ((note - 69) / 12)
 export const soundscapes = ['Pulse', 'Atmosphere', 'Chaos']
 
 class Demo {
-  constructor(ctx, output, name) {
+  constructor(ctx, output, name, composition, startStep = 0) {
     this.ctx = ctx
     this.bus = ctx.createGain()
     this.bus.gain.value = 0.68
     this.bus.connect(output)
     this.name = name
+    this.composition = composition
+    this.events = []
     this.voices = new Set()
-    this.step = 0
+    this.step = startStep
     this.next = ctx.currentTime + 0.035
     this.timer = setInterval(() => this.schedule(), 45)
     this.schedule()
@@ -47,6 +50,10 @@ class Demo {
       const t = this.next
       const i = this.step++
       const roots = [33, 29, 36, 31]
+      if (this.composition) {
+        this.scheduleComposition(t, i % 16)
+        continue
+      }
       if (this.name === 'Atmosphere') {
         const root = roots[i % roots.length]
         for (const interval of [0, 12, 19, 24, 27]) {
@@ -71,6 +78,21 @@ class Demo {
     }
   }
 
+  scheduleComposition(time, step) {
+    const { bpm, steps, muted, solo } = this.composition
+    const duration = 15 / bpm
+    const onlySolo = solo.some(Boolean)
+    const active = steps.map((track, row) => track[step] && !muted[row] && (!onlySolo || solo[row]))
+    const note = [0, 7, 12, 15, 12, 7, 3, 10][Math.floor(step / 2)]
+    if (active[0]) this.voice(time, semitone(35 + note % 5), duration * 2.1, .26, 'triangle', semitone(34 + note % 5), .012, 650)
+    if (active[1]) this.voice(time, step % 4 === 0 ? 136 : 2400, .145, .25, step % 4 === 0 ? 'sine' : 'square', step % 4 === 0 ? 45 : 680, .003, 3200)
+    if (active[2]) for (const interval of [0, 7, 12]) this.voice(time, semitone(47 + interval), duration * 6, .048, 'sine', semitone(47 + interval), .12, 1300)
+    if (active[3]) this.voice(time, semitone(59 + note), duration * 2.2, .1, 'triangle', semitone(59 + note), .009, 3500)
+    this.events.push({ time, step, active })
+    while (this.events.length > 24) this.events.shift()
+    this.next += duration
+  }
+
   stop() {
     clearInterval(this.timer)
     this.bus.disconnect()
@@ -81,6 +103,8 @@ class Demo {
 
 export class AudioEngine {
   mode = ''
+  compositionStep = 0
+  composition = cleanComposition({ steps: patternGrid(patterns.Afterglow) })
   playing = false
   volume = 0.65
   loop = false
@@ -162,6 +186,7 @@ export class AudioEngine {
   start() {
     if (this.playing) return
     if (this.mode === 'demo') this.demo = new Demo(this.ctx, this.analyser, this.demoName)
+    if (this.mode === 'composer') this.demo = new Demo(this.ctx, this.analyser, 'Composer', this.composition, this.compositionStep)
     if (this.mode === 'file') {
       if (this.offset >= this.duration) this.offset = 0
       const node = this.ctx.createBufferSource()
@@ -192,6 +217,10 @@ export class AudioEngine {
 
   pause() {
     if (this.mode === 'mic') return
+    if (this.mode === 'composer') {
+      const step = this.composerFrame()?.step
+      if (step !== undefined) this.compositionStep = (step + 1) % 16
+    }
     this.offset = this.position
     this.disconnect()
   }
@@ -237,6 +266,7 @@ export class AudioEngine {
     this.buffer = null
     this.offset = 0
     this.name = ''
+    this.compositionStep = 0
     this.envelope = new Envelope()
   }
 
@@ -246,9 +276,9 @@ export class AudioEngine {
   }
 
   frame(time, sensitivity, dt) {
-    const analyser = this.mode === 'mic' ? this.micAnalyser : this.analyser
+    const analyser = this.mode === 'mic' && !this.guidedActive ? this.micAnalyser : this.analyser
     let raw = { rms: 0, peak: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
-    if (analyser && this.playing) {
+    if (analyser && (this.playing || this.guidedActive)) {
       analyser.getByteFrequencyData(this.spectrum)
       analyser.getFloatTimeDomainData(this.wave)
       raw = measure(this.wave, this.spectrum, this.ctx.sampleRate)
@@ -257,6 +287,33 @@ export class AudioEngine {
       this.spectrum?.fill(0)
     }
     return this.envelope.step(raw, time, sensitivity, dt)
+  }
+
+  composerFrame() {
+    if (this.mode !== 'composer' || !this.demo) return null
+    const time = this.ctx.currentTime
+    const events = this.demo.events
+    const current = events.findLast(event => event.time <= time)
+    if (!current) return null
+    const pulse = [0, 0, 0, 0]
+    for (const event of events) {
+      const age = time - event.time
+      if (age < 0 || age > 1.5) continue
+      event.active.forEach((active, i) => {
+        if (active) pulse[i] = Math.max(pulse[i], Math.exp(-age * [7, 11, 3.2, 8][i]))
+      })
+    }
+    return { step: current.step, pulse }
+  }
+
+  recordingAudio() {
+    if (!this.output || !['demo', 'file', 'composer'].includes(this.mode)) return null
+    const destination = this.ctx.createMediaStreamDestination()
+    this.output.connect(destination)
+    return {
+      track: destination.stream.getAudioTracks()[0],
+      disconnect: () => this.output.disconnect(destination)
+    }
   }
 
   dispose() {

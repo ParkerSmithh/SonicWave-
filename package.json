@@ -1,10 +1,9 @@
 {
   "dependencies": {
-    "p5": "^1.11.13",
     "vite": "^8.3.2"
   },
   "name": "sonicwave",
-  "version": "1.0.0",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

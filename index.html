@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050508">
-  <meta name="description" content="SONICWAVE. Where Sound Takes Shape. An interactive audiovisual installation by Parker Smith.">
+  <meta name="description" content="SONICWAVE. Where Sound Takes Shape. An audio-first digital art installation by Parker Smith.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23050508'/%3E%3Cpath d='M2 12h3l2-5 3 10 3-14 3 17 3-8h3' fill='none' stroke='%236cf5ff' stroke-width='1.5'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/styles.css">
   <title>SONICWAVE — Where Sound Takes Shape</title>
@@ -23,7 +23,9 @@
         <span data-icon="mark"></span><span>SONIC<span class="brand-accent">WAVE</span></span>
       </button>
       <div class="header-actions">
-        <button id="exhibit" class="quiet"><span data-icon="exhibit"></span><span>Exhibition</span></button>
+        <button id="studio-toggle" class="quiet studio-toggle" aria-pressed="false">SonicWave Studio</button>
+        <button id="guided-open" class="quiet" aria-label="Guided Exhibition" title="Guided Exhibition"><span data-icon="play"></span><span>Guided Exhibition</span></button>
+        <button id="exhibit" class="quiet" aria-label="Exhibition" title="Exhibition"><span data-icon="exhibit"></span><span>Exhibition</span></button>
         <button id="settings" class="quiet icon-button" aria-label="Settings" aria-expanded="false" title="Settings"><span data-icon="settings"></span></button>
         <button id="fullscreen" class="quiet icon-button" aria-label="Fullscreen" title="Fullscreen (F)"><span data-icon="fullscreen"></span></button>
       </div>
@@ -70,7 +72,7 @@
           </div>
         </details>
         <nav class="mode-picker" id="mode-picker" aria-label="Visualization modes"></nav>
-        <details class="panel levels-panel" open>
+        <details id="signal-panel" class="panel levels-panel" open>
           <summary><span data-icon="sliders"></span> Signal <span class="chevron">⌃</span></summary>
           <div class="panel-content">
             <div class="meters" aria-hidden="true"><label>LOW <i><b></b></i></label><label>MID <i><b></b></i></label><label>HIGH <i><b></b></i></label></div>
@@ -80,6 +82,69 @@
       </div>
     </section>
 
+    <aside class="studio-sidebar studio-left chrome" id="studio-left" aria-label="Studio scene controls" hidden>
+      <details class="panel studio-panel" open>
+        <summary>Scenes</summary>
+        <div id="studio-scenes" class="studio-body"></div>
+      </details>
+      <details class="panel studio-panel" open>
+        <summary>Scene tools</summary>
+        <div class="studio-body">
+          <div id="studio-scene-fields"></div>
+          <p id="studio-hint" class="studio-hint"></p>
+          <button class="quiet" id="studio-reset-view">Reset view</button>
+          <div class="studio-buttons" id="studio-paint" hidden>
+            <button class="quiet" id="studio-undo">Undo strokes</button>
+            <button class="quiet" id="studio-clear">Clear canvas</button>
+          </div>
+        </div>
+      </details>
+    </aside>
+    <aside class="studio-sidebar studio-right chrome" id="studio-right" aria-label="Studio appearance controls" hidden>
+      <details class="panel studio-panel" open>
+        <summary>Creative tools</summary>
+        <div class="studio-body">
+          <button id="composer-open" class="quiet">Composer</button>
+          <button id="gallery-open" class="quiet">Artwork Gallery</button>
+          <button id="performance-open" class="quiet">Cinematic Performance</button>
+        </div>
+      </details>
+      <details class="panel studio-panel" open>
+        <summary>Presets</summary>
+        <div class="studio-body">
+          <select id="studio-preset" aria-label="Artistic preset"></select>
+          <form id="studio-save-form" class="studio-buttons">
+            <input id="studio-preset-name" aria-label="Preset name" placeholder="Preset name" maxlength="40" required>
+            <button class="quiet">Save</button>
+          </form>
+          <div class="studio-buttons"><button id="studio-delete" class="quiet" disabled>Delete</button><button id="studio-defaults" class="quiet">Defaults</button></div>
+        </div>
+      </details>
+      <details class="panel studio-panel" open>
+        <summary>Light &amp; motion</summary>
+        <div id="studio-look-fields" class="studio-body"></div>
+        <details class="studio-transitions"><summary>Scene transitions</summary><div id="transition-fields" class="studio-body"></div></details>
+      </details>
+    </aside>
+    <div id="studio-transport" class="studio-transport chrome" hidden>
+      <button class="quiet" id="studio-pause" aria-pressed="false">Pause painting</button>
+      <button class="quiet" id="studio-freeze" aria-pressed="false">Freeze artwork</button>
+      <details class="panel studio-export">
+        <summary><span data-icon="capture"></span> Capture</summary>
+        <div class="studio-body export-options">
+          <label class="studio-field">Title <input id="studio-title" maxlength="80" placeholder="Untitled"></label>
+          <label class="studio-field">Resolution <select id="studio-resolution"><option value="standard">Standard</option><option value="large">High</option></select></label>
+          <label class="studio-field">Transparent ink <input type="checkbox" id="studio-transparent" disabled></label>
+          <button class="quiet" id="studio-export">Download PNG</button>
+          <button class="quiet" id="gallery-save">Save to gallery</button>
+          <div class="studio-recording">
+            <button class="quiet" id="studio-record">Record performance</button>
+            <p class="studio-hint" id="studio-record-note">Up to 90 seconds with demo, composer, or file audio. Microphone mode records silent video.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+
     <aside id="preferences" class="panel preferences chrome" aria-labelledby="settings-title" hidden>
       <div class="preferences-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" class="quiet icon-button" aria-label="Close settings"><span data-icon="close"></span></button></div>
       <label class="form-row">Palette <select id="palette"></select></label>
@@ -87,15 +152,90 @@
       <label class="slider-row">Intensity <input id="intensity" type="range" min="0.25" max="1.8" step="0.05" value="1"></label>
       <label class="form-row">Particles <input type="checkbox" id="particles" checked></label>
       <label class="form-row">Glow <input type="checkbox" id="glow" checked></label>
-      <label class="form-row">Camera drift <input type="checkbox" id="auto" checked></label>
+      <label class="form-row">View drift <input type="checkbox" id="auto" checked></label>
       <label class="form-row">Motion trails <input type="checkbox" id="trails"></label>
       <label class="form-row">Reduced motion <input type="checkbox" id="reduced"></label>
+      <details class="exhibit-selection"><summary>Exhibition scenes</summary><div id="exhibit-scenes"></div></details>
+      <details class="exhibit-selection" id="audio-diagnostics"><summary>Audio diagnostics</summary>
+        <output id="audio-stats" class="studio-hint"></output>
+      </details>
       <div class="settings-actions">
         <button id="capture" class="quiet"><span data-icon="capture"></span> Capture Artwork</button>
         <button id="reset" class="quiet"><span data-icon="reset"></span> Reset visuals</button>
         <button id="hide" class="quiet"><span data-icon="eye"></span> Hide controls</button>
       </div>
     </aside>
+    <dialog id="guided-dialog" class="feature-dialog guided-dialog" aria-labelledby="guided-heading">
+      <div class="feature-heading"><h2 id="guided-heading">Guided Exhibition</h2><button type="button" class="quiet" data-close="guided-dialog">Close</button></div>
+      <p>Five chapters trace sound from its first pulse to the image it leaves behind.</p>
+      <div class="feature-line">
+        <button type="button" id="guided-full" class="quiet feature-primary">Play � 4 minutes</button>
+        <button type="button" id="guided-short" class="quiet">Play � 90 seconds</button>
+        <label><input type="checkbox" id="guided-fullscreen" checked> Fullscreen</label>
+      </div>
+    </dialog>
+    <div id="guided-endcard" hidden><strong>SONIC<span>WAVE</span></strong><p>Where Sound Takes Shape.</p></div>
+    <section id="guided-controls" aria-label="Guided Exhibition controls" hidden>
+      <div id="guided-caption" aria-live="polite"><span id="guided-chapter"></span><strong id="guided-scene"></strong></div>
+      <progress id="guided-progress" aria-label="Guided Exhibition progress" value="0" max="240"></progress>
+      <output id="guided-time"></output>
+      <div class="guided-actions">
+        <button type="button" class="quiet" id="guided-pause">Pause</button>
+        <button type="button" class="quiet" id="guided-restart">Restart</button>
+        <button type="button" class="quiet" id="guided-export" hidden>Save painting</button>
+        <button type="button" class="quiet" id="guided-exit">Exit</button>
+      </div>
+    </section>
+    <dialog id="performance-dialog" class="feature-dialog" aria-labelledby="performance-heading">
+      <div class="feature-heading"><h2 id="performance-heading">Cinematic Performance</h2><button type="button" class="quiet" data-close="performance-dialog">Close</button></div>
+      <form id="performance-form">
+        <div class="feature-line">
+          <label>Title <input id="performance-name" maxlength="48" placeholder="Performance name"></label>
+          <label>Load <select id="performance-saved"></select></label>
+        </div>
+        <ol id="performance-rows" class="performance-rows"></ol>
+        <div class="feature-line">
+          <label>Scene <select id="performance-scene"></select></label>
+          <button type="button" id="performance-add" class="quiet">Add cue</button>
+          <label><input type="checkbox" id="performance-crescendo"> Visual crescendos</label>
+        </div>
+        <div class="feature-line">
+          <button id="performance-save" type="button" class="quiet">Save sequence</button>
+          <button id="performance-delete" type="button" class="quiet">Delete saved sequence</button>
+          <button id="performance-play" class="quiet feature-primary">Start performance</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="gallery-dialog" class="feature-dialog" aria-labelledby="gallery-heading">
+      <div class="feature-heading"><h2 id="gallery-heading">Artwork Gallery</h2><button type="button" class="quiet" id="gallery-close" data-close="gallery-dialog">Close</button></div>
+      <p class="studio-hint">Stored in this browser. Export pieces before clearing browser data.</p>
+      <p id="gallery-status" class="studio-hint" role="status"></p>
+      <div id="gallery-list" class="gallery-grid"></div>
+      <div id="gallery-actions" class="feature-line" hidden>
+        <a id="gallery-original" class="quiet" target="_blank" rel="noopener">View full size</a>
+        <button id="gallery-download" class="quiet">Export PNG</button>
+        <button id="gallery-restore" class="quiet">Reopen scene settings</button>
+        <button id="gallery-delete" class="quiet">Delete artwork</button>
+      </div>
+      <div id="gallery-detail" hidden></div>
+    </dialog>
+    <dialog id="composer-dialog" class="feature-dialog" aria-labelledby="composer-heading">
+      <div class="feature-heading"><h2 id="composer-heading">Sound Composer</h2><button type="button" class="quiet" data-close="composer-dialog">Close</button></div>
+      <div class="feature-line">
+        <button id="composer-transport" class="quiet feature-primary">Play</button>
+        <label>Tempo <input type="number" id="composer-bpm" min="55" max="180" step="1"> BPM</label>
+        <label><input type="checkbox" id="composer-map"> Map instruments to visuals</label>
+      </div>
+      <p class="studio-hint">Bass adds scale, percussion sends pulses, pad shapes motion, and melody adds detail.</p>
+      <div id="composer-grid" class="composer-grid" aria-label="16-step sequence"></div>
+      <div class="feature-line">
+        <label>Pattern <select id="composer-preset"></select></label>
+        <label>Name <input id="composer-name" maxlength="40" placeholder="Composition name"></label>
+        <button id="composer-save" class="quiet">Save</button>
+        <button id="composer-delete" class="quiet">Delete saved</button>
+        <button id="composer-reset" class="quiet">Clear pattern</button>
+      </div>
+    </dialog>
     <footer class="foot chrome">
       <span>PARKER SMITH <span class="foot-divider">/</span> DIGITAL &amp; HYBRID MEDIA</span>
       <span id="status-line"><i></i><output id="status">AWAITING SIGNAL</output></span>

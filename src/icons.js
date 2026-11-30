@@ -4,6 +4,8 @@ const glyphs = {
   flow: '<path d="M2 8c5-8 10 8 20 0M2 12c5-8 10 8 20 0M2 16c5-8 10 8 20 0"/>',
   chaos: '<path d="m12 2 8 5v10l-8 5-8-5V7l8-5Zm0 10 8-5m-8 5L4 7m8 5v10M4 17l16-10"/>',
   bloom: '<path d="M12 12C0 9 8 0 12 12c4-12 12-3 0 0 12 3 4 12 0 0-4 12-12 3 0 0Z"/>',
+  painting: '<path d="M4 18c4 1 4-3 6-3 3-1 2 5 6 4 2 0 3-1 4-2M8 12c2-1 2-4 5-4 3-1 4-5 7-5-1 4-2 8-5 10-3 2-5-1-7-1Z"/><path d="M6 14c1 2 0 3-2 3s-2-2 0-3Z"/>',
+  fractal: '<path d="M12 2 14 8 20 5 17 11 22 12 16 15 19 21 12 17 5 21 8 15 2 12 7 11 4 5 10 8Z"/><path d="m12 8 4 4-4 4-4-4Z"/>',
   mark: '<path d="M2 12h3l2-5 3 10 3-15 3 20 3-10h3"/>',
   play: '<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M9 5v14m6-14v14" stroke-width="2.5"/>',

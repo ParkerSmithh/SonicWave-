@@ -28,3 +28,24 @@ test('transients trigger once within the refractory window', () => {
   envelope.step(base, 0.15)
   assert.equal(envelope.step({ ...base, rms: 0.3, bass: 0.6 }, 0.18).onset, false)
 })
+
+test('quiet sustained audio is lifted and spectral color decays in silence', () => {
+  const envelope = new Envelope()
+  const quiet = { rms: 0.008, bass: 0.02, mid: 0.005, high: 0.008, centroid: 5000 }
+  for (let i = 0; i < 180; i++) envelope.step(quiet, i / 60)
+  assert.ok(envelope.value.bass > 0.06)
+  assert.ok(envelope.value.centroid > 0.7)
+  const silence = { rms: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
+  for (let i = 180; i < 300; i++) envelope.step(silence, i / 60)
+  assert.ok(envelope.value.centroid < 0.01)
+})
+
+test('a treble onset can register on a quiet signal without inflating bass', () => {
+  const envelope = new Envelope()
+  const silence = { rms: 0, peak: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
+  envelope.step(silence, 0)
+  const signal = envelope.step({ ...silence, rms: .009, peak: .025, high: .095, centroid: 5700 }, 0.3)
+  assert.equal(signal.onset, true)
+  assert.equal(signal.bass, 0)
+  assert.ok(signal.air > 0.15)
+})

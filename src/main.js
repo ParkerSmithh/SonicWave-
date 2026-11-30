@@ -1,5 +1,13 @@
 import { AudioEngine, soundscapes } from './audio.js'
-import { mountArt, palettes, scenes } from './art.js'
+import { mountArt } from './art.js'
+import { makeLayer } from './studio-art.js'
+import { setupGuided } from './guided-ui.js'
+import { setupGallery } from './gallery.js'
+import { setupPerformance } from './performance.js'
+import { setupComposer } from './composer.js'
+import { cleanSettings, defaults, palettes, scenes, fit, nextScene } from './studio-settings.js'
+import { setupStudio } from './studio.js'
+import { setupRecording } from './recording.js'
 import { icon } from './icons.js'
 
 const el = id => document.getElementById(id)
@@ -7,8 +15,9 @@ const root = el('installation')
 const audio = new AudioEngine()
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const state = {
-  started: false, mode: 0, palette: 'Ultraviolet', quality: 'Auto', intensity: 1, sensitivity: 1,
-  particles: true, glow: true, auto: true, trails: false, reduced: motion.matches,
+  ...defaults,
+  started: false, mode: 0, studio: false, exhibition: false, frozen: false, paintPaused: false,
+  stagePointer: null, dragging: false, reduced: motion.matches,
   pointerX: 0, pointerY: 0, dragX: 0, dragY: 0, zoom: 1, reset: 0
 }
 let concealed = false
@@ -25,7 +34,7 @@ let idleTimeout
 function wakeControls() {
   root.classList.remove('idle')
   clearTimeout(idleTimeout)
-  if (!state.started || concealed || state.reduced || !el('preferences').hidden) return
+  if (!state.started || state.studio || concealed || state.reduced || !el('preferences').hidden) return
   idleTimeout = setTimeout(() => {
     if (!el('preferences').hidden || root.querySelector(':focus-visible') || !el('error').hidden) return
     root.classList.add('idle')
@@ -40,9 +49,9 @@ const modeButtons = scenes.map(([name], i) => {
   const number = document.createElement('span')
   number.textContent = String(i + 1).padStart(2, '0')
   const symbol = document.createElement('i')
-  symbol.innerHTML = icon(['organism', 'universe', 'flow', 'chaos', 'bloom'][i])
+  symbol.innerHTML = icon(['organism', 'universe', 'flow', 'chaos', 'bloom', 'painting', 'fractal', 'chaos', 'flow', 'universe'][i])
   button.append(symbol, number, name)
-  button.title = name + ' (' + (i + 1) + ')'
+  button.title = name + ' (' + ((i + 1) % 10) + ')'
   button.addEventListener('click', () => setMode(i))
   el('mode-picker').append(button)
   return button
@@ -58,11 +67,16 @@ function announce(message, persistent = false) {
 
 function setMode(index) {
   const [name, concept] = scenes[index]
+  if (state.mode !== index) {
+    state.frozen = false
+    state.stagePointer = null
+  }
   state.mode = index
-  el('chapter-number').textContent = '0' + (index + 1) + ' / ' + concept.toUpperCase()
+  studio.sync()
+  el('chapter-number').textContent = String(index + 1).padStart(2, '0') + ' / ' + concept.toUpperCase()
   el('chapter-name').textContent = name
   modeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
-  if (exhibition) {
+  if (exhibition && !state.guided) {
     clearTimeout(titleTimeout)
     const title = el('exhibit-title')
     title.hidden = true
@@ -81,7 +95,7 @@ function sync() {
   el('soundscape').hidden = mode !== 'demo'
   el('soundscape').value = audio.demoName
   el('track-label').hidden = mode === 'demo'
-  el('track-label').textContent = mode === 'file' ? audio.name : mode === 'mic' ? 'Microphone live' : 'Select an audio source'
+  el('track-label').textContent = mode === 'file' ? audio.name : mode === 'composer' ? 'Sound Composer' : mode === 'mic' ? 'Microphone live' : 'Select an audio source'
   el('track-label').title = audio.name
   el('file-controls').hidden = mode !== 'file'
   el('volume-row').hidden = !mode || mode === 'mic'
@@ -95,22 +109,24 @@ function sync() {
   for (const name of ['demo', 'mic', 'file']) el('source-' + name).setAttribute('aria-pressed', String(mode === name))
 }
 
-function showStudio(started) {
+function showLive(started) {
   state.started = started
   root.classList.toggle('started', started)
+  if (!started) studio.setOpen(false)
   el('intro').hidden = started
   el('live').hidden = !started
   wakeControls()
 }
 
 async function select(mode, value) {
+  if (state.guided) return false
   const id = ++request
   announce(mode === 'mic' ? 'Waiting for microphone permission…' : mode === 'file' ? 'Reading audio…' : '', true)
   try {
     if (!await audio.select(mode, value) || id !== request) return false
     announce('')
     const entering = !state.started
-    showStudio(true)
+    showLive(true)
     sync()
     if (entering && !exhibition) modeButtons[state.mode].focus({ preventScroll: true })
     return true
@@ -135,6 +151,7 @@ function stopMic() {
 }
 
 async function togglePlayback() {
+  if (state.guided) return
   try {
     if (audio.mode === 'mic') stopMic()
     else if (audio.playing) audio.pause()
@@ -164,7 +181,11 @@ function hideControls(hidden) {
   el('restore').hidden = !concealed || exhibition
   el('exit-exhibit').hidden = !exhibition
   if (concealed) el(exhibition ? 'exit-exhibit' : 'restore').focus({ preventScroll: true })
-  else if (state.started) modeButtons[state.mode].focus({ preventScroll: true })
+  else if (state.started) {
+    const button = modeButtons[state.mode]
+    const focus = button.getClientRects().length ? button : el('studio-toggle')
+    focus.focus({ preventScroll: true })
+  }
   sync()
   wakeControls()
 }
@@ -175,14 +196,17 @@ function fullscreen() {
   return root.requestFullscreen()
 }
 
-async function enterExhibition() {
+async function enterExhibition(performancePlan) {
   if (exhibition) return
-  exhibition = true
+  exhibition = state.exhibition = true
+  root.classList.add('exhibiting')
   priorAuto = state.auto
+  const cuePlan = performancePlan?.scenes ? performancePlan : null
+  el('performance-dialog').close()
   state.auto = true
   const fullscreenRequest = document.fullscreenElement ? Promise.resolve(false) : fullscreen().then(() => true, () => false)
   if (!audio.playing) {
-    const playable = audio.mode === 'file' || audio.mode === 'demo'
+    const playable = ['file', 'demo', 'composer'].includes(audio.mode)
     if (playable) await togglePlayback()
     else await select('demo', 'Atmosphere')
   }
@@ -193,16 +217,32 @@ async function enterExhibition() {
   }
   enteredFullscreen = requestedFullscreen
   if (!document.fullscreenElement) announce('Fullscreen is unavailable. Exhibition is running in this window.')
-  showStudio(true)
-  setMode(state.mode)
+  showLive(true)
+  if (cuePlan) {
+    let cueIndex = 0
+    const advance = () => {
+      if (!exhibition) return
+      const cue = cuePlan.scenes[cueIndex++ % cuePlan.scenes.length]
+      state.cue = { ...cue, crescendo: cuePlan.crescendo, from: performance.now() }
+      setMode(cue.scene)
+      cycle = setTimeout(advance, cue.seconds * 1000)
+    }
+    hideControls(true)
+    advance()
+    return
+  }
+  const included = studio.included()
+  setMode(included.includes(state.mode) ? state.mode : included[0])
   hideControls(true)
-  cycle = setInterval(() => setMode((state.mode + 1) % scenes.length), 22500)
+  cycle = setInterval(() => setMode(nextScene(state.mode, included)), 22500)
 }
 
 function endExhibition() {
   if (!exhibition) return
-  exhibition = false
+  exhibition = state.exhibition = false
+  root.classList.remove('exhibiting')
   state.auto = priorAuto
+  state.cue = null
   clearInterval(cycle)
   clearTimeout(titleTimeout)
   el('exhibit-title').hidden = true
@@ -213,14 +253,24 @@ function endExhibition() {
 
 function resetVisuals() {
   Object.assign(state, { dragX: 0, dragY: 0, pointerX: 0, pointerY: 0, zoom: 1, reset: state.reset + 1 })
+  studio.sync()
 }
 
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
-function updateFrame(signal) {
+function updateFrame(signal, frameMs) {
   if (!el('startup').hidden) el('startup').hidden = true
   const now = performance.now()
+  composer.update()
+  guided.render(false)
   if (now - lastUpdate < 55 || !state.started || concealed) return
   lastUpdate = now
+  if (el('audio-diagnostics').open && !el('preferences').hidden) {
+    el('audio-stats').textContent = [
+      'Bass ' + signal.bass.toFixed(2), 'Mid ' + signal.mid.toFixed(2), 'High ' + signal.high.toFixed(2),
+      'RMS ' + signal.rms.toFixed(3), 'Centroid ' + signal.centroid.toFixed(2),
+      'Beat ' + signal.beat.toFixed(2), Math.round(1000 / frameMs) + ' fps'
+    ].join(' � ')
+  }
   const levels = [signal.bass, signal.mid, signal.high]
   meters.forEach((meter, i) => { meter.style.transform = 'scaleX(' + levels[i].toFixed(3) + ')' })
   if (audio.mode === 'file') {
@@ -232,18 +282,114 @@ function updateFrame(signal) {
 
 const art = mountArt(el('art'), state, audio, updateFrame)
 
-function capture() {
-  const canvas = art.canvas()
-  if (!canvas) return
-  canvas.toBlob(blob => {
-    if (!blob) return announce('Artwork capture is unavailable.')
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'SonicWave-' + scenes[state.mode][0].toLowerCase().replaceAll(' ', '-') + '.png'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 2000)
-  })
+const recording = setupRecording({ canvas: art.canvas, audio, announce, download })
+const studio = setupStudio({ state, art, announce, capture, resetVisuals, showLive, stopRecording: () => recording.stop() })
+
+const guided = setupGuided({ state, art, audio, root, announce, selectScene: setMode, download,
+  begin: () => {
+    if (exhibition) return null
+    request++
+    audio.revision++
+    const prior = { mode: state.mode, started: state.started, playing: audio.playing, mic: audio.mode === 'mic' }
+    if (prior.mic) audio.stop()
+    else if (audio.playing) audio.pause()
+    exhibition = state.exhibition = true
+    root.classList.add('exhibiting')
+    recording.stop()
+    showLive(true)
+    hideControls(true)
+    el('exit-exhibit').hidden = true
+    return prior
+  },
+  restore: (prior, resume) => {
+    exhibition = state.exhibition = false
+    root.classList.remove('exhibiting')
+    setMode(prior.mode)
+    if (!prior.started) {
+      state.started = false
+      root.classList.remove('started')
+      el('intro').hidden = false
+      el('live').hidden = true
+    }
+    hideControls(false)
+    if (resume && prior.playing && !prior.mic && audio.mode) audio.start()
+    sync()
+    el('guided-open').focus({ preventScroll: true })
+    if (resume && prior.mic) announce('Microphone stopped for the guided soundtrack. Select Mic to enable it again.')
+  }
+})
+const composer = setupComposer({ audio, announce, play: () => audio.mode === 'composer' ? togglePlayback() : select('composer'), pause: togglePlayback })
+setupPerformance({ announce, start: enterExhibition })
+setupGallery({ announce, capture: encodeArtwork, download, settings: () => ({
+  scene: state.mode, sceneName: scenes[state.mode][0], preset: el('studio-preset').selectedOptions[0]?.value
+    ? el('studio-preset').selectedOptions[0].textContent : '', settings: cleanSettings(state)
+}), restore: item => {
+  Object.assign(state, cleanSettings(item.settings))
+  if (scenes[item.scene]) setMode(item.scene)
+  studio.sync()
+} })
+el('performance-open').onclick = () => el('performance-dialog').showModal()
+for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => el(button.dataset.close).close()
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+function encodeArtwork({ title = '', large = false, transparent = false } = {}) {
+  const painting = state.started && state.mode === 5
+  const source = painting ? art.painting.canvas : art.canvas()
+  if (!source?.width || !source.height) return announce('Artwork is still loading.')
+  const scene = scenes[state.mode][0]
+  const scale = Math.min((large ? (painting ? source.width : 3600) : 1800) / Math.max(source.width, source.height), 2)
+  const figureWidth = Math.round(source.width * scale)
+  const figureHeight = Math.round(source.height * scale)
+  const frame = title ? Math.round(Math.max(32, figureWidth * 0.045)) : 0
+  const caption = title ? Math.round(frame * 1.38) : 0
+  const output = makeLayer(figureWidth + frame * 2, figureHeight + frame * 2 + caption)
+  const ctx = output.getContext('2d')
+  try {
+    if (!transparent) {
+      ctx.fillStyle = '#050508'
+      ctx.fillRect(0, 0, output.width, output.height)
+    }
+    const box = fit(source.width, source.height, figureWidth, figureHeight)
+    ctx.drawImage(source, frame + box.x, frame + box.y, box.width, box.height)
+    if (title) {
+      ctx.strokeStyle = transparent ? '#8179b6' : '#7770a3'
+      ctx.strokeRect(frame - 0.5, frame - 0.5, figureWidth + 1, figureHeight + 1)
+      ctx.fillStyle = transparent ? '#8179b6' : '#eceaff'
+      ctx.textBaseline = 'top'
+      ctx.font = '500 ' + Math.round(frame * 0.48) + 'px system-ui'
+      ctx.fillText(title, frame, figureHeight + frame * 1.5, figureWidth)
+      ctx.fillStyle = transparent ? '#8179b6' : '#a7a2c6'
+      ctx.font = Math.round(frame * 0.23) + 'px monospace'
+      ctx.fillText('SONICWAVE  /  ' + scene.toUpperCase(), frame, figureHeight + frame * 2.18, figureWidth)
+    }
+    return new Promise(resolve => {
+      output.toBlob(blob => {
+        output.width = 0
+        if (!blob) announce('Artwork capture is unavailable.')
+        resolve(blob)
+      }, 'image/png')
+    })
+  } catch {
+    output.width = 0
+    announce('PNG export failed. Try the standard resolution.')
+  }
+}
+
+async function capture(options = {}) {
+  const name = options.title || scenes[state.mode][0]
+  const blob = await encodeArtwork(options)
+  if (!blob) return
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  download(blob, 'SonicWave-' + (slug || 'artwork') + '.png')
+  announce('PNG exported.')
 }
 
 function chooseFile() { el('file').click() }
@@ -258,14 +404,14 @@ for (const [id, handler] of Object.entries({
     setMode(0)
     settings(false)
     announce('')
-    showStudio(false)
+    showLive(false)
     sync()
   },
   settings: () => settings(el('preferences').hidden),
   'close-settings': () => settings(false),
   fullscreen: () => fullscreen().catch(error => announce(error.message)),
   exhibit: enterExhibition, 'exit-exhibit': endExhibition, 'stop-mic': stopMic,
-  hide: () => { if (!state.started) showStudio(true); hideControls(true) },
+  hide: () => { if (!state.started) showLive(true); hideControls(true) },
   restore: () => hideControls(false), capture, reset: resetVisuals
 })) el(id).addEventListener('click', handler)
 
@@ -282,25 +428,35 @@ el('reduced').checked = state.reduced
 for (const name of ['palette', 'quality', 'particles', 'glow', 'auto', 'trails', 'reduced', 'intensity', 'sensitivity']) {
   el(name).addEventListener('input', ({ currentTarget: control }) => {
     state[name] = control.type === 'checkbox' ? control.checked : control.type === 'range' ? +control.value : control.value
+    studio.sync()
   })
 }
 motion.addEventListener('change', () => { el('reduced').checked = state.reduced = motion.matches })
 document.addEventListener('fullscreenchange', () => {
   el('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen')
-  if (!document.fullscreenElement && exhibition && enteredFullscreen) endExhibition()
+  if (!document.fullscreenElement && guided.hasFullscreen()) guided.stop({ exitFullscreen: false })
+  else if (!document.fullscreenElement && exhibition && enteredFullscreen) endExhibition()
 })
 
 window.addEventListener('keydown', event => {
   wakeControls()
+  if (event.key === 'Shift' && state.stagePointer) state.stagePointer.repel = true
+  if (document.querySelector('dialog[open]')) return
   if (event.key === 'Escape') {
-    if (exhibition) endExhibition()
+    if (state.guided) guided.stop()
+    else if (exhibition) endExhibition()
     else if (!el('preferences').hidden) settings(false)
     return
   }
   if (event.repeat || event.altKey || event.metaKey || event.ctrlKey || event.target.closest('input, textarea, select, button, summary, a, [contenteditable]')) return
   const key = event.key.toLowerCase()
-  if (/^[1-5]$/.test(key) && state.started) setMode(+key - 1)
-  else if (key === ' ' && ['file', 'demo'].includes(audio.mode)) {
+  if (state.guided && key === ' ') {
+    event.preventDefault()
+    el('guided-pause').click()
+    return
+  }
+  if (/^[0-9]$/.test(key) && state.started && !exhibition) setMode(key === '0' ? 9 : +key - 1)
+  else if (key === ' ' && ['file', 'demo', 'composer'].includes(audio.mode)) {
     event.preventDefault()
     togglePlayback()
   } else if (key === 'f') fullscreen().catch(error => announce(error.message))
@@ -313,27 +469,61 @@ root.addEventListener('focusin', wakeControls)
 
 let drag = null
 const surface = el('art')
+function updatePointer(event) {
+  const box = surface.getBoundingClientRect()
+  const x = event.clientX - box.left
+  const y = event.clientY - box.top
+  state.pointerX = 2 * x / box.width - 1
+  state.pointerY = 2 * y / box.height - 1
+  state.stagePointer = { x, y, repel: event.shiftKey || Boolean(event.buttons & 2), drag: state.dragging }
+  return state.stagePointer
+}
 surface.addEventListener('pointerdown', event => {
-  if (!state.started || event.button !== 0) return
+  if (!state.started || exhibition || (event.button !== 0 && !(state.mode === 1 && event.button === 2))) return
   surface.setPointerCapture(event.pointerId)
+  state.dragging = true
+  const point = updatePointer(event)
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
+  if (state.mode === 1 && state.interaction && event.button === 0) art.shock(point.x, point.y)
+  if (state.mode === 5 && state.interaction && !state.frozen) {
+    const origin = art.painting.point(point.x, point.y, surface.clientWidth, surface.clientHeight)
+    if (origin) art.painting.origin(...origin)
+  }
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 })
 surface.addEventListener('pointermove', event => {
-  state.pointerX = 2 * event.clientX / root.clientWidth - 1
-  state.pointerY = 2 * event.clientY / root.clientHeight - 1
-  if (drag?.id !== event.pointerId) return
+  if (!state.started || exhibition) return
+  updatePointer(event)
+  if (drag?.id !== event.pointerId || state.mode === 1 || state.mode === 5 || state.mode === 8) return
   state.dragX += (event.clientX - drag.x) * 0.005
   state.dragY = Math.max(-1.5, Math.min(1.5, state.dragY + (event.clientY - drag.y) * 0.005))
   drag.x = event.clientX
   drag.y = event.clientY
 })
-surface.addEventListener('lostpointercapture', () => { drag = null })
-surface.addEventListener('pointerleave', () => { state.pointerX = state.pointerY = 0 })
+surface.addEventListener('lostpointercapture', event => {
+  drag = null
+  state.dragging = false
+  if (event.pointerType === 'touch') state.stagePointer = null
+  if (state.stagePointer) {
+    state.stagePointer.drag = false
+    state.stagePointer.repel = event.shiftKey
+  }
+})
+surface.addEventListener('pointerleave', () => {
+  state.pointerX = state.pointerY = 0
+  state.stagePointer = null
+})
+surface.addEventListener('contextmenu', event => {
+  if (state.mode === 1 && state.interaction) event.preventDefault()
+})
+window.addEventListener('keyup', event => {
+  if (event.key === 'Shift' && state.stagePointer) state.stagePointer.repel = false
+})
 surface.addEventListener('wheel', event => {
-  if (!state.started) return
+  if (!state.started || state.mode === 5 || exhibition) return
   event.preventDefault()
   state.zoom = Math.max(0.57, Math.min(1.8, state.zoom * Math.exp(-event.deltaY * 0.001)))
+  studio.sync()
 }, { passive: false })
 
 const hasFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files')
@@ -341,6 +531,7 @@ let depth = 0
 window.addEventListener('dragenter', event => {
   if (!hasFiles(event)) return
   event.preventDefault()
+  if (state.guided) return
   depth++
   el('drop-zone').hidden = false
 })
@@ -359,8 +550,13 @@ window.addEventListener('drop', event => {
   const file = event.dataTransfer.files[0]
   if (file) select('file', file)
 })
-document.addEventListener('visibilitychange', () => document.hidden ? art.pause() : art.resume())
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { guided.pause(); art.pause() }
+  else art.resume()
+})
 window.addEventListener('pagehide', event => {
+  guided.stop({ resume: false, exitFullscreen: false })
+  recording.stop(true)
   if (event.persisted) {
     audio.stop()
     sync()

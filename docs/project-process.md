@@ -26,3 +26,61 @@ Particle Universe spreads a beat through space, while Sound Bloom repeats it aro
 ## Verification
 
 The three automated audio-analysis tests and the production build passed. Edge testing covered all five scenes, three synthesized soundscapes, local WAV decoding and seeking, microphone denial and stop with a simulated input, PNG download, keyboard shortcuts, fullscreen, exhibition cycling, and mobile resizing. Geometric Chaos rendered at approximately 60 FPS in a short desktop run. A physical microphone, MP3 and M4A decoding, and browsers outside Edge were outside this test run.
+
+## Studio and the lasting image
+
+Sound Painting extends the installation from live interpretation to composing a lasting image. Its brushes follow a curved field, and their paths persist on a transparent raster layer. Broad filaments carry bass while higher frequencies add finer marks. A detected onset can turn the brushes and throw off short branches. Pointing guides the brushes, and placing a new origin shifts the center of the flow. The underlying 3:2 image stays the same size as the stage moves around it.
+
+The first Pulse test produced a bright open spiral within several seconds. Moving the origin and dragging added a second group of strokes without removing the spiral. I kept independent brush seeds, controlled opacity, and a limited number of active filaments to let those layers remain legible. I checked compositional persistence by comparing frozen exports before and after resizing, then clearing and undoing and comparing the restored PNG.
+
+Fractal Dimension uses folded radial contours at successively smaller scales. Layered variations in phase, edge frequency, and radius make the drawing read as a pattern with depth. Its symmetry control is separate from the paint multiplier so changing the fractal does not change how the next brushstroke is laid down. The optional sculpture mode projects deforming 3D coordinates into the existing 2D renderer. Neural exposes threads and nodes, Crystal uses specular triangular facets, and Fluid uses a denser lit surface. Particle Universe layers a damped pointer force and a traveling shockwave over the existing audio-driven orbit.
+
+The Studio layout gives the artwork a dedicated center stage. Testing on a desktop viewport exposed an overlap between the Audio panel and the left rail when transport controls were expanded, so the rail now ends above the transport. On narrower viewports the controls collapse into a group of drawers. A browser test also exposed a prefix-parsing error that loaded default settings from built-in preset choices, which was corrected and retested.
+
+Scene changes now blend against a temporary copy of the outgoing frame. That keeps one renderer and one audio engine running even when a heavy scene is selected. The paint layer holds four snapshots for recent undo. Independent band normalization lifts quiet sustained audio, and the spectral centroid fades when the signal ends.
+
+## SonicWave 2.0 verification
+
+The seven automated checks and Vite production build passed. Edge testing of the production build covered the landing screen, the three demos, all seven scenes, the three sculpture styles, particle gestures, presets across reload, painting persistence and undo, PNG transparency and framing, and WebM with and without an audio track. Upload tests used generated percussion, quiet tone, and silent WAV files. Browser tests covered both microphone permission denial and a simulated live microphone. The exhibition checks covered fullscreen, a timed two-scene subset, all seven scenes with a shortened test interval, and return to Studio. The mobile layout was tested at 390 and 320 pixels. The main browser run reported zero console errors.
+
+A short Fractal Dimension sample measured about 60 draws per second in Edge at a mobile-sized viewport on the development computer. After warmup, 70 repeated scene changes retained one canvas and continuous audio. The settled JavaScript heap grew by about 281 KiB during that check. Physical microphones, spoken audio, other browser engines, and longer native-memory profiling remain unverified.
+
+## SonicWave 3.0
+
+The three new scenes give the visitor different ways to inhabit the same audio. Infinite Sound Tunnel projects a moving sequence of polygonal rings and uses a traveling deformation for beats. Sound Landscape uses a receding terrain grid, with lower frequencies shaping the banks and higher frequencies roughening the slopes. In Liquid Sound, the initial preview read as small separate marks. I lengthened the current strokes and added a low-resolution pigment layer with continuously blended folds to make the scene read as a moving liquid surface.
+
+Visual Echoes hold a bounded list of transients and treble marks. The performance editor scripts scene order, duration, camera path, and optional crescendos through separate saved sequences. The gallery stores raster snapshots in IndexedDB with the scene, preset label and scene settings alongside each image. The Composer schedules four synthesized tracks against the existing Web Audio clock. Its visual mapping uses those scheduled times for scale, percussion pulses, motion, and detail.
+
+### SonicWave 3.0 verification
+
+The nine automated tests and production build passed. Edge browser checks covered all ten scenes, all three original demos, generated WAV uploads, Sound Painting and PNG exports, WebM recording, the previous exhibition flow, Studio presets, Composer playback through the actual analyser, gallery persistence and deletion, and a timed cinematic cue transition in fullscreen. The main production browser checks reported no application console errors.
+
+A one-minute stress run changed scenes 101 times and retained one artwork canvas and continuous audio. The settled JavaScript heap sampled lower than the initial post-warmup sample. Native GPU memory and longer installations were outside this measurement.
+
+## SonicWave 3.1 composition and engineering
+
+The transition study used a captured outgoing frame at a bounded resolution, combined with live incoming geometry. Particle Dissolve moves fragments of that frame. Frequency Wave reveals the new scene behind a widening circular front. Geometric Morph interpolates a shared set of silhouettes. Light Portal reveals the incoming view through an opening polygon. The design keeps the audio graph running during scene changes.
+
+The score uses chapter tempos of 72, 116, 100, 90, and 66 BPM. An oscillator-based pad begins the performance, followed by a more articulated bass and percussion section, a brighter melody, and a thin closing chord. Cue accents are scheduled at the same timestamps that drive the chapter changes. The last chapter reduces the musical envelope before the title fully appears. The performance has a separate painting layer, without undo snapshots, so the viewer's earlier work is available again on exit.
+
+The visual pass separated dense geometry from lighting accents. The Organism received gently moving surface highlights; Particle Universe has a denser center with wider outer arcs. Frequency Flow shares ribbon gradients across strands, Geometric Chaos has tighter orbit families, and Bloom's faster details are tapered toward the petal edges. I blended the painting pigments gradually, faded deeper fractal layers, softened the distant tunnel rings, introduced a smaller turbulence layer in Liquid Sound, and slowed the Landscape flyover.
+
+The bundle inspection found that the largest JavaScript chunk included p5 even though every scene already drew directly through Canvas 2D. Replacing the canvas and animation wrapper with one native loop reduced the main bundle from 1,119 kB to about 83 kB uncompressed. The normal and guided painting canvases and Liquid Sound buffers allocate only when first needed. Diagnostics show independent low, mid, and high response, raw RMS, normalized centroid, and beat. A treble-sensitive onset path preserves small crisp events without amplifying bass.
+
+### SonicWave 3.1 browser verification
+
+Edge played both guided edits through all five chapters and the end card. The four-minute run completed in 240 wall seconds. The 90-second run included an intentional pause and took 91 wall seconds. Guided capture produced a PNG, and a separate exit test recovered the previously paused painting byte for byte. Edge also exercised the existing Cinematic Performance editor and Exhibition mode, Studio presets, Composer, Artwork Gallery, uploads, PNG export, WebM recording, and simulated microphone permission flows.
+
+All ten scenes and four transition styles were captured and inspected. The desktop and 320-pixel layouts were checked, including touch controls and a high-density canvas. A 120-switch burst intentionally overlapped three-second transitions and recovered to one illuminated canvas with continuous audio. The production build and 12 automated tests passed after a clean installation.
+
+Generated WAV signals at 100 Hz, 1350 Hz, and 6500 Hz dominated the intended analyser bands. Playback checks covered MP3, AAC in M4A, a 181-second WAV, seeking, pause/resume, looping, volume, and malformed-file rejection. Physical microphones, live speech, and native GPU memory remained unverified. Use the hardware checklist in the presentation notes to repeat those checks.
+
+The short guided score also registered a nonzero analyser waveform in every chapter. Its final measured second contained 60 frames of digital silence.
+
+A separate Edge soak ran for 1,200 seconds and made 530 manual scene switches, interspersed with regular fullscreen Exhibition and Studio use. Samples after startup reported about 60 canvas draws per second, one artwork canvas, and one AudioContext. Settled JavaScript heap ranged from about 4.5 to 8.1 MiB and listener counts fluctuated between 272 and 276. The test sampled JavaScript and DOM statistics. It did not measure native GPU memory.
+
+### Final audio-first revision
+
+I removed the earlier webcam and hand-tracking experiment from the final design, including MediaPipe and its bundled model. Sound drives the visuals through the existing audio-analysis engine. Pointer and keyboard controls stay available for shaping the art and navigating the exhibition. Only the explicit microphone action requests access to an input device.
+
+The final Edge checks covered all ten scenes, the four transition styles, mobile Studio, presets, Composer, Gallery, PNG and WebM export, and both timed Guided Exhibition cuts. Instrumented runs observed no device request in these flows. Selecting Mic requested audio only. A simulated microphone produced analyser activity, its track ended on Stop, and the denial flow returned to demo playback. Generated WAV, MP3, and AAC/M4A files played successfully. A physical microphone was outside this verification.
