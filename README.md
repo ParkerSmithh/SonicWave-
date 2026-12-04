@@ -1,4 +1,4 @@
-# SONICWAVE 3.3
+# SONICWAVE 3.4
 
 **Where Sound Takes Shape.**
 
@@ -15,9 +15,30 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Use headphones, then choose **Explore Demo**, **Use Microphone**, or **Upload Audio**. Microphone access requires localhost or HTTPS and starts when you choose it. Stop it through the square button in the Audio panel or the visible microphone control when the interface is hidden. The microphone is analyzed locally with no speaker playback. Uploads decode locally in memory. MP3 and WAV are widely decodable. M4A support depends on the browser and codec.
+Open the localhost URL printed by Vite. Use headphones, then choose **Explore Demo** (which starts the Sound Library), **Use Microphone**, or **Upload Audio**. Microphone access requires localhost or HTTPS and starts when you choose it. Stop it through the square button in the Audio panel or the visible microphone control when the interface is hidden. The microphone is analyzed locally with no speaker playback. Uploads decode locally in memory. MP3 and WAV are widely decodable. M4A support depends on the browser and codec.
 
 Opening either HTML file directly from Explorer uses `file://`, where browsers restrict JavaScript modules. Serve the complete `dist/` directory over HTTP for the packaged build, or use the Vite commands above.
+
+## Sound Library
+
+SonicWave includes ten original soundscapes, so no upload is needed. Choose **Sound Library** at the top of the screen, or the **Library** source in the Audio panel. Every track is synthesized live in the browser with the Web Audio API: oscillators, filtered noise, synthesized drums, envelopes, delay and reverb. The visuals analyze that sound in real time, the same way they analyze an uploaded file.
+
+| # | Track | Character | Pairs with |
+| --- | --- | --- | --- |
+| 1 | Cosmic Drift | Deep drones, slow pads and starlit noise | Particle Universe |
+| 2 | Neon Pulse | 124 BPM four-on-the-floor drums, rolling bass and bright stabs | The Organism |
+| 3 | Ocean Dreams | Waves of filtered noise beneath a gentle pentatonic melody | Liquid Sound |
+| 4 | Fractal Mind | Interlocking arpeggios of seven, five and three notes that modulate | Fractal Dimension |
+| 5 | Digital Chaos | 140 BPM glitch percussion, pitch-dropping blips and dropouts | Geometric Chaos |
+| 6 | Ethereal Bloom | Music-box melodies over warm triangle harmonies | Sound Bloom |
+| 7 | Solar Storm | Risers and accelerating toms that break into large impacts | Sound Landscape |
+| 8 | Echo Chamber | Single notes multiplied by long delays and wide reverb | Frequency Flow |
+| 9 | Infinite Motion | A 118 BPM motorik sequence that climbs through three keys | Infinite Sound Tunnel |
+| 10 | Spectrum | Dawn, Pulse, Storm, Glass and Horizon in one five-movement suite | Sound Painting |
+
+Each track runs about three to four minutes with its own arrangement and sections. The library panel has play/pause, previous and next, a seekable progress bar, shuffle, repeat and volume. Changing tracks crossfades over about a second and a half. When a track ends, the next one starts, or the same one repeats if Repeat is on. Previous restarts the current track if it has played for more than four seconds.
+
+Any track works with any scene. Under the current track, **Pairs with** suggests a scene and a palette. Nothing changes unless you click them, so your palette choice and scene are never overridden. Sound Painting keeps its ink when you change tracks.
 
 ## Make artwork
 
@@ -50,7 +71,7 @@ Sound Painting records each stroke in its current colors. A shift in the music c
 
 ## Creative tools
 
-- **Sound Composer.** Write a 16-step pattern for bass, percussion, pad, and melody. Adjust tempo, mute or solo instruments, and save or load patterns in this browser. The composer uses the same audio and analysis path as demos and files. Enable instrument mapping to send timed note events to scale, pulses, motion, and detail.
+- **Sound Composer.** Write a 16-step pattern for bass, percussion, pad, and melody. Adjust tempo, mute or solo instruments, and save or load patterns in this browser. The composer uses the same audio and analysis path as the Sound Library and files. Enable instrument mapping to send timed note events to scale, pulses, motion, and detail.
 - **Artwork Gallery.** Enter a title in Capture and choose Save to gallery. Open Artwork Gallery to view the original locally, export a PNG, delete a piece, or reopen its scene settings. The gallery stores images using IndexedDB and displays storage use. Export work before clearing browser data.
 - **Cinematic Performance.** Arrange an ordered list of scenes, choose each duration and viewpoint, and optionally enable visual crescendos. Save the sequence and start it in fullscreen. The existing Exhibition scene selection has its own settings.
 
@@ -68,9 +89,9 @@ See the [installation, hardware checklist, and presentation notes](docs/presenta
 
 Open Studio’s **Capture** panel to export a PNG without controls. Add a title for a framed print. Sound Painting exports at 1800 × 1200 or at its native 2400 × 1600 resolution before optional framing. Its ink can export on transparency. Other scenes export the current canvas with its aspect ratio intact. For more source detail in those scenes, use High rendering quality on a high-density display.
 
-**Record performance** captures up to 90 seconds in a browser-supported video format. The recording includes demo, Composer, or file audio if that source is selected at the start. Microphone mode produces silent video. Use **Stop recording** to download it. The artwork and audio stay in the browser until you download the file.
+**Record performance** captures up to 90 seconds in a browser-supported video format. The recording includes Sound Library, Composer, or file audio if that source is selected at the start. Microphone mode produces silent video. Use **Stop recording** to download it. The artwork and audio stay in the browser until you download the file.
 
-Choose **Exhibition** to enter fullscreen and cycle through all eleven scenes roughly every 23 seconds. Choose a subset under **Settings → Exhibition scenes**. Before presenting, choose a demo or loop a local track. Exhibition starts Atmosphere if no playable source is loaded. Press Escape or use **Exit exhibition** to return.
+Choose **Exhibition** to enter fullscreen and cycle through all eleven scenes roughly every 23 seconds. Choose a subset under **Settings → Exhibition scenes**. Before presenting, choose a library track (turn on Repeat to stay on it) or loop a local file. Exhibition starts the Sound Library if no playable source is loaded. Press Escape or use **Exit exhibition** to return.
 
 Settings also offer rendering quality, motion trails, particles, glow, view drift, and reduced motion. Use Low quality for a lighter render. Studio uses collapsible side panels on wide screens and one expandable drawer at a time on narrow screens.
 
@@ -78,7 +99,7 @@ Settings also offer rendering quality, motion trails, particles, glow, view drif
 | --- | --- |
 | 1–9, 0 | Choose scene. 0 selects Sound Landscape. |
 | C | Constellation |
-| Space | Play or pause a demo, composition, or local file |
+| Space | Play or pause a library track, composition, or local file |
 | F | Toggle fullscreen |
 | H | Hide or show controls |
 | R | Reset visual motion and viewpoint |

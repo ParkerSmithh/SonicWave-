@@ -114,3 +114,30 @@ The reference's signature image, a particle constellation of tiny outlined trian
 ### SonicWave 3.3 verification
 
 Four new tests cover silence, the break and reassembly after an onset, a full click shatter, steady beats staying below a full break, and the softer response with reduced motion. All 30 tests pass. In Edge at 1080p with High quality, the Constellation's 95th-percentile frame time was 8.3 ms. A one-minute stability run completed 33 scene switches. I checked the landing page, the live scene, a click shatter and the reassembly, Settings, and the phone layout, which did not scroll sideways. The browser reported no errors.
+
+## SonicWave 3.4 Sound Library
+
+SonicWave previously relied on three short demo loops. Version 3.4 replaces them with a Sound Library of ten original compositions, each synthesized live with the Web Audio API and lasting three to four minutes. Each track is a function that schedules notes for a window of track time. Because every pattern is seeded by its step index, pausing, seeking and resuming reproduce the same music. A lookahead scheduler on AudioContext time feeds each track through its own reverb and echo sends, a limiter and a fader. That fader lets a new track fade in while the old one fades out. When the fade ends, the old track's voices are stopped and its nodes are disconnected.
+
+I gave each piece its own instrumentation, tempo and form rather than varying one pattern. Cosmic Drift is a beatless drone with slow chords. Neon Pulse is a dance arrangement with a breakdown and drop. Fractal Mind layers arpeggios of seven, five and three notes against each other and modulates up a minor third in its middle section. Digital Chaos places its hits by seeded probability and drops out unpredictably. Solar Storm alternates calm sections with risers and accelerating toms that lead to impacts. Echo Chamber relies on a delay with high feedback. Infinite Motion climbs through three keys. Spectrum passes through five movements in four minutes.
+
+The old Demo source became the Library source. Suggested scenes and palettes appear as optional buttons, so a track never overrides the visitor's palette or scene.
+
+### SonicWave 3.4 verification
+
+Seven new unit tests use a stand-in AudioContext to check the schedule. They cover full-length coverage with no silent gap over twelve seconds, a distinct rhythmic and pitch profile for each pair of tracks, identical events after a resume, and the release of every node when a player is disposed. All 37 tests pass. In Edge, I rendered every track offline at two positions and measured the samples:
+
+| Track | Peak | RMS | Onsets/s | Low-frequency share |
+| --- | --- | --- | --- | --- |
+| Cosmic Drift | 0.36 | −23 dB | 0–0.4 | 76–84% |
+| Neon Pulse | 0.63 | −19 dB | 5–7 | 41% |
+| Ocean Dreams | 0.28 | −23 to −26 dB | 0.7–0.8 | 47–49% |
+| Fractal Mind | 0.23 | −23 dB | 2.8–3.2 | 45–54% |
+| Digital Chaos | 0.82 | −22 dB | 1.8–2.9 | 34–35% |
+| Ethereal Bloom | 0.36 | −24 dB | 1.7–2.0 | 10% |
+| Solar Storm | 0.61 | −19 to −25 dB | 2.4–4.4 | 48–69% |
+| Echo Chamber | 0.46 | −26 to −27 dB | 1.8–2.4 | 55–60% |
+| Infinite Motion | 0.59 | −23 to −24 dB | 8–8.6 | 36–37% |
+| Spectrum | 0.65 | −20 to −22 dB | 0.1–4.1 | 44–60% |
+
+The Digital Chaos and Ethereal Bloom rows were remeasured after I lowered and raised their levels, respectively. No track clipped. In the live interface, all ten tracks drove the analyser. During each crossfade exactly two players existed, and one existed afterward. The page used one AudioContext throughout. Next, previous, pause and resume at the same position, shuffle, repeat, seeking and advancing to the next track all worked. The suggested scene and palette changed only when I clicked them. All eleven scenes ran with library audio. A paused Sound Painting kept its ink across a track change: 2 of 2,560 sampled pixels changed. Switching to the microphone stopped the library and left no player running. An uploaded WAV played, and returning to the library worked. On a 390 px phone the library opens as a bottom sheet and the page does not scroll sideways.

@@ -3,7 +3,7 @@
 ## Set up the room
 
 1. Extract the Canvas ZIP. In the project folder, run `npm ci`, then `npm run dev`. Open the localhost link in Edge or Chrome. To use the bundled production files, serve the complete `dist` directory over HTTP(S) or start Vite preview with `npm run preview`.
-2. Connect the projector and speakers. Test the room from the audience position with a demo at low volume. Adjust the projector black level and the app's volume. Use Low quality if detail is struggling to settle and Reduced motion if the tunnel or transitions feel too fast.
+2. Connect the projector and speakers. Test the room from the audience position with a Sound Library track at low volume. Adjust the projector black level and the app's volume. Use Low quality if detail is struggling to settle and Reduced motion if the tunnel or transitions feel too fast.
 3. Close unnecessary tabs, prevent display sleep for the presentation, and leave the app in the foreground. Open **Guided Exhibition** and choose **4 minutes**. The **90-second** edit uses the same chapters for a shorter slot. Leave Fullscreen checked for the projector.
 4. The bottom strip holds pause, restart, painting download, and exit controls. Export the guided painting before exiting if you want to keep it. Press Escape to return to the previous scene. Press Play if the browser paused the performance while its tab was hidden.
 
@@ -14,7 +14,7 @@ Run in the presentation room with the exact microphone, projector, and audio out
 ### Microphone and playback
 
 - Enable **Mic**. Speak at normal volume, speak quietly, then play a short music excerpt near the microphone. Look for live changes in **Settings → Audio diagnostics** and the scene, then stop speaking and check that energy decays.
-- Stop the mic in the Audio panel. Check that the browser's device indicator clears. Start Demo and upload an audio track to confirm source switching. Try denying the microphone permission and verify that a demo remains usable.
+- Stop the mic in the Audio panel. Check that the browser's device indicator clears. Start the Sound Library and upload an audio track to confirm source switching. Try denying the microphone permission and verify that the library remains usable.
 - Upload representative WAV, MP3, and M4A files. Try a long track. Seek near its end, pause and resume, turn looping on, and adjust volume using a safe listening level. Confirm that an unsupported file reports a decode error.
 
 ## Repeat the stability run

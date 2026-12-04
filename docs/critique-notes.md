@@ -2,9 +2,9 @@
 
 - **Subject.** Sound as a physical sensation and a material for making lasting images.
 - **Form.** A browser installation with seven responsive scenes, original synthesized compositions, and a studio for shaping and exporting the work.
-- **Opening.** Play Pulse in Experience Mode. Switch from The Organism to Particle Universe and Fractal Dimension with the source unchanged. Follow how the same attack changes a surface, disperses a field, and opens a radial pattern.
-- **Main demonstration.** Open SonicWave Studio and choose Sound Painting. Start with a clear canvas. Let Pulse lay down a first set of strokes, place a second origin, and drag through the field. Pause the painting and look at where thick ribbons and fine lines overlap. Export a titled PNG.
-- **Alternate input.** Compare a slow section of Atmosphere with the sharper transients in Pulse. Use comparable durations when discussing how the source changed the drawing.
+- **Opening.** Play Neon Pulse from the Sound Library. Switch from The Organism to Particle Universe and Fractal Dimension with the source unchanged. Follow how the same attack changes a surface, disperses a field, and opens a radial pattern.
+- **Main demonstration.** Open SonicWave Studio and choose Sound Painting. Start with a clear canvas. Let Neon Pulse lay down a first set of strokes, place a second origin, and drag through the field. Pause the painting and look at where thick ribbons and fine lines overlap. Export a titled PNG.
+- **Alternate input.** Compare Cosmic Drift with the sharper transients in Neon Pulse or Digital Chaos. Use comparable durations when discussing how the source changed the drawing.
 - **Sculpture.** Select Crystal or Fluid in The Organism, freeze the geometry during an audio peak, and orbit around the resulting form.
 - **Presentation.** Choose a repeating source and set the exhibition scene list before going fullscreen. Test microphone input in the exhibition space beforehand if it will be part of the demonstration.
 - **Question for critique.** Where can you see a decision made by the visitor, and where does a decision made by the sound remain visible?

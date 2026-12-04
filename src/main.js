@@ -1,4 +1,5 @@
-import { AudioEngine, soundscapes } from './audio.js'
+import { AudioEngine } from './audio.js'
+import { setupLibrary } from './library-ui.js'
 import { mountArt } from './art.js'
 import { makeLayer } from './studio-art.js'
 import { setupGuided } from './guided-ui.js'
@@ -41,7 +42,7 @@ try {
 function wakeControls() {
   root.classList.remove('idle')
   clearTimeout(idleTimeout)
-  if (!state.started || state.studio || concealed || state.reduced || !el('preferences').hidden) return
+  if (!state.started || state.studio || concealed || state.reduced || !el('preferences').hidden || !el('library').hidden) return
   idleTimeout = setTimeout(() => {
     if (!el('preferences').hidden || root.querySelector(':focus-visible') || !el('error').hidden) return
     root.classList.add('idle')
@@ -49,7 +50,6 @@ function wakeControls() {
 }
 
 for (const item of document.querySelectorAll('[data-icon]')) item.innerHTML = icon(item.dataset.icon)
-for (const name of soundscapes) el('soundscape').add(new Option(name, name))
 for (const name of ['Auto', ...Object.keys(palettes)]) el('palette').add(new Option(name, name))
 const sceneIcons = ['organism', 'universe', 'flow', 'chaos', 'bloom', 'painting', 'fractal', 'tunnel', 'liquid', 'landscape', 'constellation']
 const modeButtons = scenes.map(([name], i) => {
@@ -182,12 +182,14 @@ function sync() {
   const playing = audio.playing
   el('status-line').dataset.active = String(playing)
   el('status').textContent = mode === 'mic' ? 'MICROPHONE LIVE' : playing ? 'SIGNAL ACTIVE' : mode ? 'SIGNAL PAUSED' : 'AWAITING SIGNAL'
-  el('soundscape').hidden = mode !== 'demo'
-  el('soundscape').value = audio.demoName
-  el('track-label').hidden = mode === 'demo'
+  const track = audio.libraryTrack
+  el('track-name').hidden = mode !== 'library'
+  el('track-name').querySelector('strong').textContent = track.name
+  el('track-name').querySelector('span').textContent = track.mood
+  el('track-label').hidden = mode === 'library'
   el('track-label').textContent = mode === 'file' ? audio.name : mode === 'composer' ? 'Sound Composer' : mode === 'mic' ? 'Microphone live' : 'Select an audio source'
   el('track-label').title = audio.name
-  el('file-controls').hidden = mode !== 'file'
+  el('file-controls').hidden = mode !== 'file' && mode !== 'library'
   el('volume-row').hidden = !mode || mode === 'mic'
   el('seek').max = audio.duration || 1
   el('play').disabled = !mode
@@ -197,8 +199,9 @@ function sync() {
   el('play').title = action
   el('stop-mic').hidden = mode !== 'mic' || !concealed
   root.dataset.signal = mode === 'mic' ? 'live' : playing ? 'active' : mode ? 'paused' : 'none'
-  el('audio-summary').value = mode === 'demo' ? audio.demoName : mode === 'file' ? audio.name : mode === 'composer' ? 'Composer' : mode === 'mic' ? 'Microphone' : ''
-  for (const name of ['demo', 'mic', 'file']) el('source-' + name).setAttribute('aria-pressed', String(mode === name))
+  el('audio-summary').value = mode === 'library' ? track.name : mode === 'file' ? audio.name : mode === 'composer' ? 'Composer' : mode === 'mic' ? 'Microphone' : ''
+  library?.sync()
+  for (const name of ['library', 'mic', 'file']) el('source-' + name).setAttribute('aria-pressed', String(mode === name))
 }
 
 function showLive(started) {
@@ -258,6 +261,7 @@ async function togglePlayback() {
 }
 
 function settings(open) {
+  if (open && library?.isOpen) library.open(false)
   el('preferences').hidden = !open
   el('settings').setAttribute('aria-expanded', String(open))
   if (open) el('close-settings').focus()
@@ -292,15 +296,16 @@ async function enterExhibition(performancePlan) {
   if (exhibition) return
   exhibition = state.exhibition = true
   root.classList.add('exhibiting')
+  library.open(false)
   priorAuto = state.auto
   const cuePlan = performancePlan?.scenes ? performancePlan : null
   el('performance-dialog').close()
   state.auto = true
   const fullscreenRequest = document.fullscreenElement ? Promise.resolve(false) : fullscreen().then(() => true, () => false)
   if (!audio.playing) {
-    const playable = ['file', 'demo', 'composer'].includes(audio.mode)
+    const playable = ['file', 'library', 'composer'].includes(audio.mode)
     if (playable) await togglePlayback()
-    else await select('demo', 'Atmosphere')
+    else await select('library')
   }
   const requestedFullscreen = await fullscreenRequest
   if (!exhibition) {
@@ -369,7 +374,8 @@ function updateFrame(signal, frameMs) {
   }
   const levels = [signal.bass, signal.mid, signal.high]
   meters.forEach((meter, i) => { meter.style.transform = 'scaleY(' + Math.max(.08, levels[i]).toFixed(3) + ')' })
-  if (audio.mode === 'file') {
+  library.tick()
+  if (audio.mode === 'file' || audio.mode === 'library') {
     const position = audio.position
     if (!el('seek').matches(':active')) el('seek').value = position
     el('time').value = clock(position) + ' / ' + clock(audio.duration)
@@ -415,6 +421,14 @@ const guided = setupGuided({ state, art, audio, root, announce, selectScene: set
     if (resume && prior.mic) announce('Microphone stopped for the guided soundtrack. Select Mic to enable it again.')
   }
 })
+const library = setupLibrary({
+  audio, state, root, select, togglePlayback, setMode, setPalette: name => setPalette(name),
+  onToggle: open => {
+    if (open) settings(false)
+    wakeControls()
+  }
+})
+el('volume').addEventListener('input', () => library.sync())
 const composer = setupComposer({ audio, announce, play: () => audio.mode === 'composer' ? togglePlayback() : select('composer'), pause: togglePlayback })
 setupPerformance({ announce, start: enterExhibition })
 setupGallery({ announce, capture: encodeArtwork, download, settings: () => ({
@@ -491,8 +505,9 @@ async function capture(options = {}) {
 
 function chooseFile() { el('file').click() }
 for (const [id, handler] of Object.entries({
-  'intro-demo': () => select('demo'), 'intro-mic': () => select('mic'), 'intro-upload': chooseFile,
-  'source-demo': () => select('demo'), 'source-mic': () => audio.mode === 'mic' ? stopMic() : select('mic'),
+  'intro-demo': () => select('library'), 'intro-mic': () => select('mic'), 'intro-upload': chooseFile,
+  'source-library': () => { if (audio.mode !== 'library') select('library'); library.open(true) },
+  'track-name': () => library.open(), 'source-mic': () => audio.mode === 'mic' ? stopMic() : select('mic'),
   'source-file': chooseFile, play: togglePlayback,
   home: () => {
     request++
@@ -520,7 +535,6 @@ el('file').addEventListener('change', event => {
 el('seek').addEventListener('input', event => audio.seek(Number(event.currentTarget.value)))
 el('volume').addEventListener('input', event => audio.setVolume(Number(event.currentTarget.value)))
 el('loop').addEventListener('change', event => audio.setLoop(event.currentTarget.checked))
-el('soundscape').addEventListener('change', event => select('demo', event.currentTarget.value))
 el('reduced').checked = state.reduced
 for (const name of ['palette', 'quality', 'particles', 'glow', 'auto', 'trails', 'reduced', 'intensity', 'sensitivity']) {
   el(name).addEventListener('input', ({ currentTarget: control }) => {
@@ -542,6 +556,7 @@ window.addEventListener('keydown', event => {
   if (document.querySelector('dialog[open]')) return
   if (event.key === 'Escape') {
     if (state.guided) guided.stop()
+    else if (library.isOpen) library.open(false)
     else if (exhibition) endExhibition()
     else if (!el('preferences').hidden) settings(false)
     return
@@ -557,7 +572,7 @@ window.addEventListener('keydown', event => {
   }
   if (/^[0-9]$/.test(key) && state.started && !exhibition) setMode(key === '0' ? 9 : +key - 1)
   else if (key === 'c' && state.started && !exhibition) setMode(10)
-  else if (key === ' ' && ['file', 'demo', 'composer'].includes(audio.mode)) {
+  else if (key === ' ' && ['file', 'library', 'composer'].includes(audio.mode)) {
     event.preventDefault()
     togglePlayback()
   } else if (key === 'f') fullscreen().catch(error => announce(error.message))
@@ -672,6 +687,8 @@ window.addEventListener('pagehide', event => {
 window.addEventListener('pageshow', event => { if (event.persisted) art.resume() })
 
 audio.onchange = sync
+// Development-only handle for browser QA; Vite removes this branch from production builds.
+if (import.meta.env?.DEV) window.sonicwave = { audio, state }
 if (matchMedia('(max-width: 640px)').matches) el('audio-panel').open = false
 // The constellation is both the landing sculpture and the first live scene, so entering is seamless.
 setMode(10)

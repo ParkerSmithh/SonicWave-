@@ -1,9 +1,9 @@
 import { patterns, patternGrid, cleanComposition } from './composer.js'
 import { measure, Envelope } from './features.js'
+import { LibraryPlayer, tracks, defaultTrack } from './library.js'
 
 const semitone = (note) => 440 * 2 ** ((note - 69) / 12)
-export const soundscapes = ['Pulse', 'Atmosphere', 'Chaos']
-
+// Step sequencer for the Sound Composer.
 class Demo {
   constructor(ctx, output, name, composition, startStep = 0) {
     this.ctx = ctx
@@ -46,36 +46,7 @@ class Demo {
 
   schedule() {
     if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + 0.04
-    while (this.next < this.ctx.currentTime + 0.18) {
-      const t = this.next
-      const i = this.step++
-      const roots = [33, 29, 36, 31]
-      if (this.composition) {
-        this.scheduleComposition(t, i % 16)
-        continue
-      }
-      if (this.name === 'Atmosphere') {
-        const root = roots[i % roots.length]
-        for (const interval of [0, 12, 19, 24, 27]) {
-          const pitch = semitone(root + interval)
-          this.voice(t + interval * 0.035, pitch, 7.3, interval ? 0.056 : 0.13, 'sine', pitch * 1.003, 1.65, 1300)
-        }
-        this.next += 3.5
-      } else if (this.name === 'Chaos') {
-        const pitch = semitone([45, 48, 55, 62, 68, 72, 79][Math.floor(Math.random() * 7)])
-        this.voice(t, pitch, 0.2 + Math.random() * 0.6, 0.13, i % 3 ? 'triangle' : 'sawtooth', pitch * (i % 2 ? 1.5 : 0.53), 0.011, 3500)
-        if (i % 4 === 0) this.voice(t, 116, 0.28, 0.35, 'sine', 40)
-        this.next += 0.085 + Math.random() * 0.28
-      } else {
-        const root = roots[Math.floor(i / 16) % roots.length]
-        if (i % 4 === 0) this.voice(t, 124, 0.31, 0.54, 'sine', 41, 0.008)
-        if (i % 4 === 2) this.voice(t, 6900, 0.075, 0.065, 'square', 4600, 0.004, 9500)
-        if (i % 8 === 0) this.voice(t + 0.035, semitone(root), 0.84, 0.19, 'triangle', semitone(root), 0.07, 780)
-        const arp = [24, 31, 27, 36, 34, 31, 39, 27]
-        this.voice(t + (i % 2) * 0.017, semitone(root + arp[i % 8]), 0.62, i % 2 ? 0.09 : 0.12, 'triangle')
-        this.next += 60 / 103 / 4
-      }
-    }
+    while (this.next < this.ctx.currentTime + 0.18) this.scheduleComposition(this.next, this.step++ % 16)
   }
 
   scheduleComposition(time, step) {
@@ -109,7 +80,9 @@ export class AudioEngine {
   volume = 0.65
   loop = false
   name = ''
-  demoName = 'Pulse'
+  track = defaultTrack
+  shuffle = false
+  history = []
   revision = 0
   offset = 0
   envelope = new Envelope()
@@ -177,7 +150,7 @@ export class AudioEngine {
       this.name = file.name
       this.start()
     } else {
-      this.demoName = soundscapes.includes(file) ? file : this.demoName
+      if (mode === 'library' && Number.isInteger(file) && tracks[file]) this.track = file
       this.start()
     }
     return true
@@ -185,7 +158,7 @@ export class AudioEngine {
 
   start() {
     if (this.playing) return
-    if (this.mode === 'demo') this.demo = new Demo(this.ctx, this.analyser, this.demoName)
+    if (this.mode === 'library') this.player = this.makePlayer(this.offset, 0.25)
     if (this.mode === 'composer') this.demo = new Demo(this.ctx, this.analyser, 'Composer', this.composition, this.compositionStep)
     if (this.mode === 'file') {
       if (this.offset >= this.duration) this.offset = 0
@@ -208,8 +181,59 @@ export class AudioEngine {
     this.playing = true
   }
 
-  get duration() { return this.buffer?.duration || 0 }
+  // ---- Sound Library -------------------------------------------------------
+  get libraryTrack() { return tracks[this.track] }
+
+  makePlayer(offset, fade) {
+    const player = new LibraryPlayer(this.ctx, this.analyser, tracks[this.track], { offset, fade })
+    player.onend = () => { if (this.player === player) this.trackEnded() }
+    return player
+  }
+
+  // Switch tracks. While a library track plays, the old one fades out as the new one fades in.
+  async playTrack(index, crossfade = 1.4, remember = true) {
+    if (!tracks[index]) return false
+    if (this.mode !== 'library') return this.select('library', index)
+    if (remember && index !== this.track) this.history = [...this.history.slice(-31), this.track]
+    this.track = index
+    this.offset = 0
+    if (this.playing) {
+      this.player?.fadeOut(crossfade)
+      this.player = this.makePlayer(0, crossfade)
+    }
+    this.onchange?.()
+    return true
+  }
+
+  nextIndex() {
+    if (!this.shuffle) return (this.track + 1) % tracks.length
+    const pick = Math.floor(Math.random() * (tracks.length - 1))
+    return pick >= this.track ? pick + 1 : pick
+  }
+
+  next() { return this.playTrack(this.nextIndex()) }
+
+  previous() {
+    if (this.position > 4) {
+      this.seek(0)
+      return Promise.resolve(true)
+    }
+    const back = this.shuffle && this.history.length ? this.history.pop() : (this.track + tracks.length - 1) % tracks.length
+    return this.playTrack(back, 1.4, false)
+  }
+
+  trackEnded() {
+    if (this.loop) {
+      this.player?.fadeOut(0.8)
+      this.offset = 0
+      this.player = this.makePlayer(0, 0.8)
+      this.onchange?.()
+    } else this.next()
+  }
+
+  get duration() { return this.mode === 'library' ? tracks[this.track].duration : this.buffer?.duration || 0 }
   get position() {
+    if (this.mode === 'library') return this.playing && this.player ? this.player.position : this.offset
     if (this.mode !== 'file' || !this.playing) return this.offset
     const elapsed = this.offset + this.ctx.currentTime - this.started
     return this.loop ? elapsed % this.duration : Math.min(this.duration, elapsed)
@@ -226,7 +250,7 @@ export class AudioEngine {
   }
 
   seek(position) {
-    if (this.mode !== 'file') return
+    if (this.mode !== 'file' && this.mode !== 'library') return
     const wasPlaying = this.playing
     this.pause()
     this.offset = Math.max(0, Math.min(this.duration, position))
@@ -235,6 +259,10 @@ export class AudioEngine {
   }
 
   setLoop(loop) {
+    if (this.mode === 'library') {
+      this.loop = loop
+      return
+    }
     const restart = this.mode === 'file' && this.playing
     if (restart) this.pause()
     this.loop = loop
@@ -249,6 +277,8 @@ export class AudioEngine {
   disconnect() {
     this.demo?.stop()
     this.demo = null
+    this.player?.fadeOut(0.15)
+    this.player = null
     if (this.node) {
       this.node.onended = null
       this.node.stop?.()
@@ -307,7 +337,7 @@ export class AudioEngine {
   }
 
   recordingAudio() {
-    if (!this.output || !['demo', 'file', 'composer'].includes(this.mode)) return null
+    if (!this.output || !['library', 'file', 'composer'].includes(this.mode)) return null
     const destination = this.ctx.createMediaStreamDestination()
     this.output.connect(destination)
     return {
