@@ -4,6 +4,7 @@ import { tunnel, Liquid, landscape, Echoes } from './worlds.js'
 import { ColorEngine } from './colors.js'
 import { Constellation } from './constellation.js'
 import { Effects, sceneProfiles } from './effects.js'
+import { sceneLayers, visualComplexity, layerColors, makeLayerColors } from './layers.js'
 import { defaults } from './studio-settings.js'
 import { Painting, fractal, sculpture, makeLayer, ink, tone } from './studio-art.js'
 
@@ -356,6 +357,12 @@ export function mountArt(target, state, audio, onFrame) {
   const echoes = new Echoes()
   const constellation = new Constellation()
   const effects = new Effects()
+  const layerPalette = makeLayerColors()
+  // Climax events come from the existing energy states: a jump into Peak, or into Energetic straight
+  // from a build. They have a long cooldown so they stay special.
+  let previousState = 0
+  let climaxAge = 9
+  let lastClimax = -99
   const physics = { offsets: new Float32Array(3200 * 4), shock: null, pointer: null, dt: 0 }
   let art = {}
   let quality = 1
@@ -440,6 +447,11 @@ export function mountArt(target, state, audio, onFrame) {
         art[key] = Math.min(cap, a[key] * gain * (config[band] ?? 1) * drive)
       }
       for (const key of ['bassSlow', 'midSlow', 'highSlow', 'levelSlow', 'activity', 'transient', 'presence', 'dynamics', 'centroid', 'glow', 'atmosphere', 'energy', 'intensity', 'stateLevel']) art[key] = a[key]
+      const level = a.stateLevel ?? 0
+      const climax = !state.reduced && frameTime - lastClimax > 12 && ((level === 4 && previousState <= 3) || (level === 3 && previousState === 2))
+      if (climax) { lastClimax = frameTime; climaxAge = 0 }
+      previousState = level
+      art.climax = climax
       // A light wave travels through the sculpture after a major bass hit.
       art.lightWave = (1 - effects.waveFront) * effects.waveStrength * Math.min(1.4, drive)
       art.waveFront = effects.waveFront
@@ -465,7 +477,18 @@ export function mountArt(target, state, audio, onFrame) {
     const view = { width, height, cx, cy, radius }
     const profile = sceneProfiles[state.mode] ?? sceneProfiles[0]
     const step = frozen ? 0 : realDt * (state.reduced ? .23 : 1)
+    if (art.climax && !home) effects.climax(view, drive)
     effects.update(home ? 0 : step, art, view, profile, drive, state.reduced)
+    climaxAge += step
+    art.climaxAge = climaxAge
+    // Visual Complexity sets how much detail the layers draw. It is lowered automatically on slower
+    // devices (Auto quality) and with reduced motion, and never changes how the audio is analysed.
+    const complexity = (visualComplexity[guided ? 'Balanced' : state.visualComplexity] ?? 1) * (detail < 0.7 ? 0.6 : 1) * (state.reduced ? 0.6 : 1)
+    const boost = climaxAge < 3 ? Math.exp(-climaxAge * 1.2) : 0
+    // Silence keeps a calm base layer; builds add detail; a climax briefly reaches peak complexity.
+    art.amount = complexity * (0.3 + 0.7 * (art.presence ?? 0) * (0.35 + 0.65 * (art.intensity ?? 0)) + boost * 0.4)
+    art.palette = layerColors(layerPalette, tuned, boost)
+    art.layerGain = 1.7 * (0.65 + 0.35 * Math.min(1.6, art.amount))
     // Audio camera: slow bass push-in, a tiny eased impulse on major kicks, perspective shifts on transitions.
     const audioCamera = (config.audioCamera ?? true) && !state.reduced && !home && profile.camera > 0
     const cam = effects.updateCamera(frozen ? 0 : realDt, art, drive, audioCamera)
@@ -577,6 +600,8 @@ export function mountArt(target, state, audio, onFrame) {
       }
       if (index === 10) return constellation.draw(ctx, project, radius * 0.86, frameTime, art, tuned, sceneConfig, detail, step, state.reduced, view)
       if (index === 0 && layout < 0.995) halo(ctx, project, radius, frameTime, art, tuned, 1 - layout, state.reduced)
+      const layer = sceneLayers[index]
+      if (layer && !home) layer(ctx, { project, a: art, t: frameTime, c: art.palette, radius, view, amount: art.amount, gain: art.layerGain, dt: step, yaw })
       if (index === 0 && config.sculpt && !home) {
         sculpture(ctx, project, radius, frameTime, art, tuned, state, detail)
       } else if (index === 1) {

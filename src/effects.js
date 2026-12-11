@@ -124,6 +124,21 @@ export class Effects {
     this.afterimage *= exp(-dt * 5)
   }
 
+  climax(view, fx) {
+    const { cx, cy, radius } = view
+    const n = Math.round(48 * min(1.4, fx))
+    for (let i = 0; i < n; i++) {
+      const theta = i / n * TAU
+      const speed = radius * (1.6 + random() * 0.8)
+      this.emit(cx, cy, cos(theta) * speed, sin(theta) * speed, 1.3 + random() * 0.5, 2 + random() * 1.5, i % 3 === 0 ? 2 : 1)
+    }
+    for (const [i, wave] of this.waves.entries()) if (i < 2) { wave.age = i * 0.15; wave.strength = 1 }
+    this.waveFront = 0
+    this.waveStrength = 1
+    this.afterimage = 0.5
+    this.camera.impulseTarget = min(0.02, this.camera.impulseTarget + 0.014)
+  }
+
   // How much of the previous frame to keep: long trails for slow music, short for fast,
   // plus a brief afterimage after a major hit. 0 clears the frame completely.
   persistence(a, profile, userTrails) {

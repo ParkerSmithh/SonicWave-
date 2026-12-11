@@ -1,4 +1,4 @@
-# SONICWAVE 3.6
+# SONICWAVE 3.7
 
 **Where Sound Takes Shape.**
 
@@ -66,6 +66,30 @@ A noise floor with a soft knee keeps faint sounds, such as room tone, quiet spee
 - **Effects intensity** decides how dramatic an accepted reaction looks.
 
 **Audio camera motion** can be switched off in Settings or Studio, and it is off whenever Reduced motion is on. **Settings → Audio diagnostics** shows the live readings and the current energy state.
+
+## Living scenes
+
+Every scene now has several connected layers around its main form: supporting structures, particles, atmosphere and event effects. When a strong beat lands, several things unfold at different speeds. The form pulses first, a light wave then travels through it, and the background brightens more slowly. As the music builds, more detail appears. When it falls quiet, the scene empties out. A climax, detected when the music jumps into its Peak state, sets off one larger coordinated event. It has a long cooldown, so it stays special.
+
+| Scene | Added layers |
+| --- | --- |
+| The Organism | A glowing inner lattice with energy flowing along its edges; tendrils to orbiting fragments that carry signals outward after a hit; three bead orbits; a slowly circling light source |
+| Particle Universe | A parallax star field; three satellite clusters, one each for bass, mids and treble; streams flowing into the core; energy bridges; gravitational rings |
+| Frequency Flow | Deep background ribbons; thin treble strands; particles riding the ribbons; sparks where ribbons cross; a light wave sweeping across on strong kicks |
+| Geometric Chaos | A node network that rearranges on strong snares and climaxes; distant wireframe solids; orbit rings with travelling beads; a geometric shockwave |
+| Sound Bloom | Satellite flowers on glowing vines, one per band, with growth pulses; rising spores; counter-rotating symmetry stars |
+| Sound Painting | Echo lines following the brushes, branches when the mids are rich, splashes on strong snares and radial marks on strong kicks, all in the symmetry you choose. Finished strokes are never changed |
+| Fractal Dimension | A recursive polygon tunnel; branches on every arm that deepen as the music builds; symmetric particle streams; orbiting fractal satellites; a symmetry pulse |
+| Infinite Sound Tunnel | Counter-rotating inner rings; energy struts with light pulses moving toward you; particle streams; a light gate after strong kicks; dust at the vanishing point |
+| Liquid Sound | Drifting vortices that stir the flow; a pressure wave after strong kicks; glowing particles carried by the current; slow background currents |
+| Sound Landscape | Distant mountain ranges; a glowing river with a light pulse; fireflies; floating rings in the sky. Bass moves the near terrain, mids the middle distance and treble the far ridges |
+| Constellation | Synaptic links between the brain's shards that stretch as it breaks apart; neural signals that fire and chain along them; a glowing nucleus; orbiting satellites |
+
+Layer colors come from the current palette. Main forms use the primary gradient, supporting geometry uses a complementary blend, particles use brighter accents and the background uses deep tones. A climax briefly brightens the accent.
+
+**Visual complexity** in Studio sets how much detail the layers draw: Minimal, Balanced (the default) or Immersive. It changes only the amount of detail, not how the audio is analyzed, so Reactivity, Sensitivity and Effects intensity behave as before. It is lowered automatically when Auto quality detects a slower device and when Reduced motion is on.
+
+![All eleven scenes with their new layers](docs/screenshots/scenes-layered.png)
 
 ## Make artwork
 

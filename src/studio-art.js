@@ -113,7 +113,7 @@ export class Painting {
       const speed = (92 + i % 4 * 28 + a.mid * 153 + a.beat * 110) * dt
       const xx = x + cos(heading) * speed
       const yy = y + sin(heading) * speed
-      Object.assign(brush, { x: xx, y: yy, angle: heading, life: brush.life - dt })
+      Object.assign(brush, { x: xx, y: yy, px: x, py: y, angle: heading, life: brush.life - dt })
       const shade = i + t / 6
       const base = Math.floor(shade)
       const first = colors[base % 4]
@@ -164,7 +164,82 @@ export class Painting {
         ctx.restore()
       }
     }
+    this.layers(a, config, dt, count, symmetry)
     ctx.restore()
+  }
+
+  // New marks only: echo lines, organic branches, splashes and radial marks. Finished strokes are untouched.
+  layers(a, config, dt, count, symmetry) {
+    const c = a.palette
+    const amount = a.amount ?? 1
+    if (!c || amount <= 0) return
+    const { ctx } = this
+    const [ox, oy] = this.center
+    const mirrored = draw => {
+      for (let s = 0; s < symmetry; s++) {
+        ctx.save()
+        ctx.translate(ox, oy)
+        ctx.rotate(s * TAU / symmetry)
+        ctx.translate(-ox, -oy)
+        draw()
+        ctx.restore()
+      }
+    }
+    const echoes = Math.min(count, Math.round(count * 0.5 * amount))
+    mirrored(() => {
+      ctx.beginPath()
+      for (let i = 0; i < echoes; i++) {
+        const b = this.brushes[i]
+        if (!b || b.px === undefined) continue
+        const offset = 16 + a.bass * 24
+        const nx = -sin(b.angle) * offset, ny = cos(b.angle) * offset
+        ctx.moveTo(b.px + nx, b.py + ny)
+        ctx.lineTo(b.x + nx, b.y + ny)
+      }
+      ctx.lineWidth = 0.6
+      ctx.strokeStyle = ink(c.secondary2, 0.05 + a.level * 0.14)
+      ctx.stroke()
+    })
+    if (a.mid > 0.3 && Math.random() < dt * 2.4 * amount) {
+      const b = this.brushes[Math.floor(Math.random() * this.brushes.length)]
+      if (b) mirrored(() => {
+        ctx.beginPath()
+        const fork = (x, y, angle, len, level) => {
+          const x2 = x + cos(angle) * len, y2 = y + sin(angle) * len
+          ctx.moveTo(x, y)
+          ctx.quadraticCurveTo(x + cos(angle + 0.4) * len * 0.5, y + sin(angle + 0.4) * len * 0.5, x2, y2)
+          if (level < 3) { fork(x2, y2, angle - 0.55, len * 0.6, level + 1); fork(x2, y2, angle + 0.45, len * 0.6, level + 1) }
+        }
+        fork(b.x, b.y, b.angle + Math.PI / 2, 30 + a.mid * 50, 1)
+        ctx.lineWidth = 0.8
+        ctx.strokeStyle = ink(c.secondary, 0.22 + a.mid * 0.3)
+        ctx.stroke()
+      })
+    }
+    if (a.snareHit) {
+      const b = this.brushes[Math.floor(Math.random() * this.brushes.length)]
+      if (b) mirrored(() => {
+        ctx.fillStyle = ink(c.spark, 0.55)
+        for (let n = 0; n < Math.round(18 * Math.min(1.4, amount)); n++) {
+          const th = Math.random() * TAU, r = 6 + Math.random() * 46
+          const s = 0.8 + Math.random() * 2.4
+          ctx.fillRect(b.x + cos(th) * r, b.y + sin(th) * r, s, s)
+        }
+      })
+    }
+    if (a.kickHit) {
+      const marks = Math.round(symmetry * 4 * Math.min(1.4, amount))
+      const r = 90 + a.bass * 120
+      ctx.beginPath()
+      for (let n = 0; n < marks; n++) {
+        const th = n / marks * TAU
+        ctx.moveTo(ox + cos(th) * r, oy + sin(th) * r)
+        ctx.lineTo(ox + cos(th) * (r + 18 + a.kick * 30), oy + sin(th) * (r + 18 + a.kick * 30))
+      }
+      ctx.lineWidth = 1.2
+      ctx.strokeStyle = ink(c.accent, 0.4)
+      ctx.stroke()
+    }
   }
 
   draw(ctx, width, height) {
@@ -230,7 +305,88 @@ export function fractal(ctx, cx, cy, radius, t, a, colors, config, quality) {
       ctx.restore()
     }
   }
+  fractalLayers(ctx, radius, t, a, symmetry, slice)
   ctx.restore()
+}
+
+// Fractal layers: a recursive polygon tunnel, branches that deepen as the music builds,
+// symmetric particle streams, orbiting satellites and a symmetry pulse on major kicks.
+function fractalLayers(ctx, radius, t, a, symmetry, slice) {
+  const vis = (color, alpha) => ink(color, alpha * (a.layerGain ?? 1))
+  const c = a.palette
+  if (!c) return
+  const amount = a.amount ?? 1
+  const rings = Math.round(4 * amount) + 2
+  for (let i = 0; i < rings; i++) {
+    const f = (t * (0.07 + (a.levelSlow ?? 0) * 0.1) + i / rings) % 1
+    const r = radius * 2.4 * f * f
+    ctx.beginPath()
+    for (let s = 0; s <= symmetry; s++) {
+      const th = s / symmetry * TAU + f * 1.4
+      s ? ctx.lineTo(cos(th) * r, sin(th) * r) : ctx.moveTo(cos(th) * r, sin(th) * r)
+    }
+    ctx.lineWidth = 0.6 + f * 1.2
+    ctx.strokeStyle = vis(c.deepLight, f * (1 - f) * 0.7 * (0.4 + (a.atmosphere ?? 0)))
+    ctx.stroke()
+  }
+  const levels = amount > 1.2 ? 3 : amount > 0.5 ? 2 : 1
+  const length = radius * (0.2 + (a.intensity ?? 0) * 0.18 + (a.bassSlow ?? 0) * 0.1)
+  const spread = 0.45 + a.mid * 0.4
+  ctx.beginPath()
+  const branch = (x, y, angle, len, level) => {
+    const x2 = x + cos(angle) * len, y2 = y + sin(angle) * len
+    ctx.moveTo(x, y)
+    ctx.lineTo(x2, y2)
+    if (level < levels) {
+      branch(x2, y2, angle - spread, len * 0.62, level + 1)
+      branch(x2, y2, angle + spread, len * 0.62, level + 1)
+    }
+  }
+  for (let arm = 0; arm < symmetry; arm++) {
+    const angle = arm * slice + sin(t * 0.2) * 0.08
+    branch(cos(angle) * radius * 1.2, sin(angle) * radius * 1.2, angle, length, 1)
+  }
+  ctx.lineWidth = 0.7
+  ctx.strokeStyle = vis(c.secondary, 0.16 + (a.glow ?? 0) * 0.3)
+  ctx.stroke()
+  ctx.beginPath()
+  const per = Math.max(1, Math.round(4 * amount))
+  for (let arm = 0; arm < symmetry; arm++) for (let j = 0; j < per; j++) {
+    const f = (t * (0.16 + (a.midSlow ?? 0) * 0.3) + j / per) % 1
+    const r = radius * (0.2 + f * 1.7)
+    const angle = arm * slice + slice / 2
+    const s = 1.2 + f * 1.5 + (a.hat ?? 0) * 2
+    ctx.rect(cos(angle) * r - s / 2, sin(angle) * r - s / 2, s, s)
+  }
+  ctx.fillStyle = vis(c.spark, 0.45 + a.high * 0.3)
+  ctx.fill()
+  const satellites = Math.min(4, Math.round(3 * amount))
+  for (let k = 0; k < satellites; k++) {
+    const th = k / satellites * TAU + t * 0.15
+    const ox = cos(th) * radius * 1.6, oy = sin(th) * radius * 1.6
+    const rr = radius * (0.12 + a.bass * 0.06)
+    ctx.beginPath()
+    for (let s = 0; s <= symmetry * 2; s++) {
+      const ang = s / (symmetry * 2) * TAU - t * 0.6
+      const r2 = s % 2 ? rr * 0.45 : rr
+      s ? ctx.lineTo(ox + cos(ang) * r2, oy + sin(ang) * r2) : ctx.moveTo(ox + cos(ang) * r2, oy + sin(ang) * r2)
+    }
+    ctx.lineWidth = 0.8
+    ctx.strokeStyle = vis(c.primary2, 0.3 + a.mid * 0.3)
+    ctx.stroke()
+  }
+  if ((a.lightWave ?? 0) > 0.02) {
+    const r = radius * (0.4 + (a.waveFront ?? 1) * 1.6)
+    ctx.beginPath()
+    for (let arm = 0; arm < symmetry; arm++) {
+      const angle = arm * slice
+      ctx.moveTo(cos(angle) * r * 0.85, sin(angle) * r * 0.85)
+      ctx.lineTo(cos(angle) * r * 1.05, sin(angle) * r * 1.05)
+    }
+    ctx.lineWidth = 1.6
+    ctx.strokeStyle = vis(c.accent, a.lightWave * 0.7)
+    ctx.stroke()
+  }
 }
 
 export function sculpture(ctx, project, radius, t, a, colors, config, quality) {

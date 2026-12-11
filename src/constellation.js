@@ -79,6 +79,14 @@ const shards = centers.map((center, k) => {
   }
 })
 
+// Each shard links to its two nearest neighbours.
+const synapses = []
+centers.forEach((p, i) => {
+  centers.map((q, j) => [j, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])])
+    .filter(([j]) => j !== i).sort((x, y) => x[1] - y[1]).slice(0, 2)
+    .forEach(([j]) => synapses.push([i, j]))
+})
+
 const ambient = Array.from({ length: AMBIENT }, () => ({
   x: random(), y: random(), size: 3 + random() ** 3 * 12, spin: random() * TAU,
   rate: (random() - .5) * .5, drift: random() * TAU, bucket: Math.floor(random() * BUCKETS), alpha: .18 + random() * .4
@@ -191,5 +199,75 @@ export class Constellation {
       ctx.strokeStyle = ink(tones[bucket], (front ? .92 : .42) + a.level * .1)
       ctx.stroke()
     }
+    this.layers(ctx, project, radius, t, a, dt, breathe)
+  }
+
+  // Constellation layers: synaptic links between shards that stretch as the form breaks,
+  // neural signals that fire and chain along them, a glowing nucleus and orbiting satellites.
+  signals = Array.from({ length: 24 }, () => ({ link: 0, f: 1, hops: 0 }))
+  layers(ctx, project, radius, t, a, dt, breathe) {
+    const vis = (color, alpha) => ink(color, alpha * (a.layerGain ?? 1))
+    const c = a.palette
+    if (!c) return
+    const amount = a.amount ?? 1
+    const nodes = shards.map(shard => project(
+      shard.centroid[0] * radius * breathe + shard.offset[0],
+      shard.centroid[1] * radius * breathe + shard.offset[1],
+      shard.centroid[2] * radius * breathe + shard.offset[2]))
+    ctx.beginPath()
+    for (const [i, j] of synapses) { ctx.moveTo(nodes[i][0], nodes[i][1]); ctx.lineTo(nodes[j][0], nodes[j][1]) }
+    ctx.lineWidth = 1.1 + this.shatter * 0.8
+    ctx.strokeStyle = vis(c.secondary2, 0.16 + (a.glow ?? 0) * 0.2 + this.shatter * 0.2)
+    ctx.stroke()
+    // Fire signals: a few always, more as the music builds, a burst on major hits.
+    const fire = n => {
+      for (const sig of this.signals) {
+        if (n <= 0) break
+        if (sig.f < 1) continue
+        sig.link = Math.floor(Math.random() * synapses.length)
+        sig.f = 0
+        sig.hops = 2
+        n--
+      }
+    }
+    if (dt) {
+      if (Math.random() < dt * (0.6 + (a.intensity ?? 0) * 4) * amount) fire(1)
+      if (a.kickHit || a.snareHit) fire(Math.round(3 * Math.min(1.5, amount)))
+      if (a.climax) fire(12)
+    }
+    ctx.beginPath()
+    for (const sig of this.signals) {
+      if (sig.f >= 1) continue
+      sig.f += dt * (1.6 + (a.levelSlow ?? 0) * 2)
+      if (sig.f >= 1 && sig.hops > 0) {
+        const end = synapses[sig.link][1]
+        const next = synapses.findIndex(([i]) => i === end)
+        if (next >= 0) { sig.link = next; sig.f = 0; sig.hops-- }
+      }
+      if (sig.f >= 1) continue
+      const [i, j] = synapses[sig.link]
+      const x = nodes[i][0] + (nodes[j][0] - nodes[i][0]) * sig.f, y = nodes[i][1] + (nodes[j][1] - nodes[i][1]) * sig.f
+      ctx.rect(x - 3, y - 3, 6, 6)
+    }
+    ctx.fillStyle = vis(c.accent, 0.9)
+    ctx.fill()
+    const core = project(0, 0, 0)
+    const nucleus = ctx.createRadialGradient(core[0], core[1], 0, core[0], core[1], radius * 0.55)
+    nucleus.addColorStop(0, vis(c.primary2, 0.06 + (a.glow ?? 0) * 0.16))
+    nucleus.addColorStop(1, vis(c.primary2, 0))
+    ctx.fillStyle = nucleus
+    ctx.fillRect(core[0] - radius * 0.55, core[1] - radius * 0.55, radius * 1.1, radius * 1.1)
+    const moons = Math.round(12 * amount)
+    ctx.beginPath()
+    for (let k = 0; k < moons; k++) {
+      const th = k / Math.max(1, moons) * TAU + t * 0.18
+      const r = radius * (1.75 + a.bassSlow * 0.12)
+      const y = sin(th) * r * 0.35, z = sin(th) * r * 0.9
+      const p = project(cos(th) * r, y, z)
+      triangle(ctx, p[0], p[1], 3 + (1 + p[2]) * 2 + a.hat * 2, t * 0.6 + k)
+    }
+    ctx.lineWidth = 0.9
+    ctx.strokeStyle = vis(c.secondary2, 0.4 + a.highSlow * 0.3)
+    ctx.stroke()
   }
 }

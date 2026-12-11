@@ -217,3 +217,40 @@ Across the eleven scenes, loud electronic music still produces 2.4 to 19 times t
 - the color engine: a warm wave on bass hits, fixed palettes keeping their own colors, and energy raising saturation.
 
 The full browser review passed on the production build. Guided Exhibition, Studio, upload, microphone, PNG export, WebM recording and a one-minute stability run also worked. With Extreme reactivity at 1080p on High quality, the 95th-percentile frame time was 4.3 ms in every scene I measured.
+
+## SonicWave 3.7 living scenes
+
+The 3.6 listening was right, but each scene was still one object. For 3.7 I left the audio analysis untouched. Instead, each scene gained connected secondary, particle, atmosphere and event layers. The five projected scenes get theirs from `src/layers.js`. The six that draw their own geometry (the tunnel, liquid, landscape, fractal, constellation and painting) carry their layers in their own modules, so each layer can follow the scene's real geometry. Examples include particles riding the actual ribbons, struts joining the actual tunnel rings, a river following the actual valley, signals running between the actual shards, and vortices that stir the actual liquid.
+
+Layers read the signals that already existed: fast hits for sparks, medium values for shape, slow values for atmosphere. The amount of each layer follows Visual complexity multiplied by the music's energy, so silence keeps a calm base, builds add detail and quiet passages thin out. A climax is detected from the existing energy states, as a jump into Peak or into Energetic straight from a build, with a 12-second cooldown. It sets off one larger coordinated event. Layer colors are mixed from the current palette's roles, so fixed palettes stay coherent.
+
+My first pass drew the layers too faintly to read against the main forms, and Immersive looked almost the same as Balanced. I added one layer gain that scales opacity with complexity and energy. I also enlarged the Organism's inner lattice and strengthened the tunnel and Constellation layers. The Liquid pressure wave first appeared as a hard white ellipse, so I softened it into a broad, faint swell.
+
+### SonicWave 3.7 verification
+
+The engine is unchanged, and so is its sensitivity. Silence, faint taps and quiet speech still produced no major hits, and their layer amount stayed at the calm base of 0.3. The build test track raised the amount from 0.31 to 1.14 as it passed through all five energy states, and it set off exactly one climax. A paused Sound Painting changed in only 4 of 2,560 sampled pixels when I switched it to Immersive.
+
+Main-thread script time per browser animation frame, measured from DevTools metrics at 1080p on High quality with looping electronic music (SonicWave draws at about 60 frames per second, so the work per drawn frame is roughly 3–4 times these figures):
+
+| Scene | 3.6 | 3.7 Balanced | 3.7 Immersive |
+| --- | --- | --- | --- |
+| The Organism | 3.12 ms | 2.59 ms | 2.58 ms |
+| Particle Universe | 0.32 ms | 0.40 ms | 0.38 ms |
+| Frequency Flow | 0.54 ms | 0.51 ms | 0.60 ms |
+| Geometric Chaos | 0.48 ms | 0.51 ms | 0.48 ms |
+| Sound Bloom | 1.83 ms | 2.94 ms | 2.75 ms |
+| Sound Painting | 0.21 ms | 0.20 ms | 0.21 ms |
+| Fractal Dimension | 0.44 ms | 0.46 ms | 0.49 ms |
+| Infinite Sound Tunnel | 0.30 ms | 0.32 ms | 0.33 ms |
+| Liquid Sound | 0.58 ms | 0.68 ms | 0.69 ms |
+| Sound Landscape | 0.27 ms | 0.30 ms | 0.31 ms |
+| Constellation | 1.98 ms | 1.94 ms | 1.79 ms |
+
+The layers cost very little everywhere except Sound Bloom, which adds about 3 ms per drawn frame and stays well within 60 fps. Five new tests check four things:
+
+- the complexity ordering;
+- that every projected scene draws more detail at higher complexity;
+- that major hits add event geometry;
+- that the tunnel, landscape and fractal draw their own layers, and that layer colors come from the palette.
+
+All 59 tests pass. On the production build the full browser review passed, as did Guided Exhibition, Studio, upload, the microphone, PNG export, WebM recording, 44 rapid scene switches on Immersive and a one-minute stability run, with no errors.
