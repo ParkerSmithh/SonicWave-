@@ -15,7 +15,15 @@ Run in the presentation room with the exact microphone, projector, and audio out
 
 - Enable **Mic**. Speak at normal volume, speak quietly, then play a short music excerpt near the microphone. Look for live changes in **Settings → Audio diagnostics** and the scene, then stop speaking and check that energy decays.
 - Stop the mic in the Audio panel. Check that the browser's device indicator clears. Start the Sound Library and upload an audio track to confirm source switching. Try denying the microphone permission and verify that the library remains usable.
-- Upload representative WAV, MP3, and M4A files. Try a long track. Seek near its end, pause and resume, turn looping on, and adjust volume using a safe listening level. Confirm that an unsupported file reports a decode error.
+- Upload representative MP3 files. Try a long track. Seek near its end, pause and resume, turn looping on, and adjust volume using a safe listening level. Confirm that a non-MP3 file is turned away with a message.
+
+## Fusion, Sound DNA and Surprise Me in a presentation
+
+- **Prepare Sound DNA in advance.** A library track takes about 8 seconds to render and analyze on a fast laptop, and longer uploads take longer. Generate the pieces you want to show, save them to the Gallery, and open them from there during the talk. If you prepare a comparison, export it as a PNG as a backup.
+- **Use one fusion preset at a time.** Open Fusion, pick a preset and close the panel so the artwork has the whole screen. Fusion pauses during the Guided Exhibition, so present it before or after the guided piece.
+- **Surprise Me is safe to hand to the audience.** Quick Surprise never changes the audio. Full and Experimental ask before replacing an upload or the microphone. Undo always returns to the previous state. Avoid Full Surprise while recording, since it will not change tracks during a recording.
+- **On older laptops** fusion adds drawing work. If the motion stutters, choose Minimal complexity in the Fusion panel or Low quality in Settings.
+- **Microphone in Sound DNA** records only after the Record button is pressed, for up to 60 seconds. The recording is not saved. Make sure the room is quiet before you start.
 
 ## Repeat the stability run
 
@@ -27,3 +35,5 @@ With the production preview running at port 4185, install Playwright in a separa
 - Awakening and Energy: “The first shape opens slowly. When the rhythm becomes regular, the image gains distance, direction, and speed.”
 - Transformation and Creation: “Listen for the change from hard edges to liquid motion. The painting holds the marks after each sound passes.”
 - Resolution: Leave space for silence and the final title. Then display the exported painting and ask which sounds a viewer can still recognize in it.
+- Sound DNA: “Each of these images is a whole song at once. Nothing here is random. Play the same track again and you get the same picture.”
+- Fusion: “These two scenes are listening to different parts of the same music. The bass drives one and the treble drives the other.”

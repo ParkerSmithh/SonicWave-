@@ -306,6 +306,19 @@ export class AudioEngine {
     this.clear()
   }
 
+  // Bring back a previously decoded upload (used by Undo Surprise) without asking for the file again.
+  async restoreBuffer(buffer, name, offset = 0, playing = true) {
+    this.revision++
+    await this.prepare()
+    this.clear()
+    this.mode = 'file'
+    this.buffer = buffer
+    this.name = name
+    this.offset = Math.min(offset, buffer.duration)
+    if (playing) this.start()
+    this.onchange?.()
+  }
+
   frame(time, sensitivity, dt) {
     const analyser = this.mode === 'mic' && !this.guidedActive ? this.micAnalyser : this.analyser
     let raw = silentFrame

@@ -11,6 +11,10 @@ import { swatch } from './colors.js'
 import { setupStudio } from './studio.js'
 import { setupRecording } from './recording.js'
 import { icon } from './icons.js'
+import { defaultFusion, fusionTitle } from './fusion.js'
+import { setupFusion } from './fusion-ui.js'
+import { setupSurprise } from './surprise-ui.js'
+import { setupDNA } from './dna-ui.js'
 
 const el = id => document.getElementById(id)
 const root = el('installation')
@@ -20,7 +24,8 @@ const state = {
   ...defaults,
   started: false, mode: 0, studio: false, exhibition: false, frozen: false, paintPaused: false,
   stagePointer: null, dragging: false, reduced: motion.matches,
-  pointerX: 0, pointerY: 0, dragX: 0, dragY: 0, zoom: 1, reset: 0
+  pointerX: 0, pointerY: 0, dragX: 0, dragY: 0, zoom: 1, reset: 0,
+  fusion: defaultFusion()
 }
 let concealed = false
 let exhibition = false
@@ -42,7 +47,7 @@ try {
 function wakeControls() {
   root.classList.remove('idle')
   clearTimeout(idleTimeout)
-  if (!state.started || state.studio || concealed || state.reduced || !el('preferences').hidden || !el('library').hidden) return
+  if (!state.started || state.studio || concealed || state.reduced || !el('preferences').hidden || !el('library').hidden || !el('fusion').hidden) return
   idleTimeout = setTimeout(() => {
     if (!el('preferences').hidden || root.querySelector(':focus-visible') || !el('error').hidden) return
     root.classList.add('idle')
@@ -180,6 +185,8 @@ function announce(message, persistent = false) {
 
 function setMode(index) {
   const [name, concept] = scenes[index]
+  // Choosing the scene that is currently the fusion's secondary swaps the pair instead of fusing a scene with itself.
+  if (state.fusion?.active && index === state.fusion.secondary && index !== state.mode) state.fusion.secondary = state.mode
   if (state.mode !== index) {
     state.frozen = false
     state.stagePointer = null
@@ -187,7 +194,7 @@ function setMode(index) {
   state.mode = index
   studio.sync()
   el('chapter-number').textContent = concept + ' · ' + (index + 1) + ' of ' + scenes.length
-  el('chapter-name').textContent = name
+  chapterTitle()
   const specimen = el('specimen')
   specimen.classList.remove('swap')
   void specimen.offsetWidth
@@ -203,6 +210,10 @@ function setMode(index) {
     title.hidden = false
     titleTimeout = setTimeout(() => { title.hidden = true }, 3300)
   }
+}
+
+function chapterTitle() {
+  el('chapter-name').textContent = state.fusion?.active && !state.guided ? fusionTitle(state.mode, state.fusion.secondary) : scenes[state.mode][0]
 }
 
 // On narrow screens the scene tray scrolls; keep the active scene centred in view.
@@ -301,6 +312,7 @@ async function togglePlayback() {
 
 function settings(open) {
   if (open && library?.isOpen) library.open(false)
+  if (open && fusionUi?.isOpen) fusionUi.open(false)
   el('preferences').hidden = !open
   el('settings').setAttribute('aria-expanded', String(open))
   if (open) el('close-settings').focus()
@@ -336,6 +348,7 @@ async function enterExhibition(performancePlan) {
   exhibition = state.exhibition = true
   root.classList.add('exhibiting')
   library.open(false)
+  fusionUi.open(false)
   priorAuto = state.auto
   const cuePlan = performancePlan?.scenes ? performancePlan : null
   el('performance-dialog').close()
@@ -464,17 +477,28 @@ const guided = setupGuided({ state, art, audio, root, announce, selectScene: set
 const library = setupLibrary({
   audio, state, root, select, togglePlayback, setMode, setPalette: name => setPalette(name),
   onToggle: open => {
-    if (open) settings(false)
+    if (open) { settings(false); fusionUi?.open(false) }
     wakeControls()
   }
 })
+const syncAll = () => { studio.sync(); syncPalette(); syncReactivity(); chapterTitle() }
+const fusionUi = setupFusion({ state, root, art, setMode, announce, sync: syncAll,
+  onToggle: open => {
+    if (open) { settings(false); library.open(false) }
+    wakeControls()
+  }
+})
+setupSurprise({ state, audio, art, root, setMode, setPalette, select, fusionUi, announce,
+  sync: () => { syncAll(); sync() } })
+const dna = setupDNA({ audio, select, announce, download })
 el('volume').addEventListener('input', () => library.sync())
 const composer = setupComposer({ audio, announce, play: () => audio.mode === 'composer' ? togglePlayback() : select('composer'), pause: togglePlayback })
 setupPerformance({ announce, start: enterExhibition })
-setupGallery({ announce, capture: encodeArtwork, download, settings: () => ({
+setupGallery({ announce, capture: encodeArtwork, download, compare: item => dna.openCompare(item), settings: () => ({
   scene: state.mode, sceneName: scenes[state.mode][0], preset: el('studio-preset').selectedOptions[0]?.value
     ? el('studio-preset').selectedOptions[0].textContent : '', settings: cleanSettings(state)
 }), restore: item => {
+  if (item.kind === 'dna' || !item.settings) return
   Object.assign(state, cleanSettings(item.settings))
   if (scenes[item.scene]) setMode(item.scene)
   studio.sync()
@@ -602,7 +626,9 @@ window.addEventListener('keydown', event => {
   if (document.querySelector('dialog[open]')) return
   if (event.key === 'Escape') {
     if (state.guided) guided.stop()
+    else if (!el('surprise-menu').hidden) { el('surprise-menu').hidden = true; el('surprise-more').setAttribute('aria-expanded', 'false'); el('surprise-more').focus() }
     else if (library.isOpen) library.open(false)
+    else if (fusionUi.isOpen) fusionUi.open(false)
     else if (exhibition) endExhibition()
     else if (!el('preferences').hidden) settings(false)
     return

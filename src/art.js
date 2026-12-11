@@ -5,6 +5,7 @@ import { ColorEngine } from './colors.js'
 import { Constellation } from './constellation.js'
 import { Effects, sceneProfiles } from './effects.js'
 import { sceneLayers, visualComplexity, layerColors, makeLayerColors } from './layers.js'
+import { splitSignal, secondaryView, composite } from './fusion.js'
 import { defaults } from './studio-settings.js'
 import { Painting, fractal, sculpture, makeLayer, ink, tone } from './studio-art.js'
 
@@ -358,6 +359,13 @@ export function mountArt(target, state, audio, onFrame) {
   const constellation = new Constellation()
   const effects = new Effects()
   const layerPalette = makeLayerColors()
+  // Scene Fusion: one reusable offscreen buffer for the secondary scene and a quarter-size glow buffer.
+  // Neither is added to the page.
+  let fusionBuffer = null
+  let fusionGlow = null
+  const primarySignal = {}
+  const secondarySignal = {}
+  const secondaryColors = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
   // Climax events come from the existing energy states: a jump into Peak, or into Energetic straight
   // from a build. They have a long cooldown so they stay special.
   let previousState = 0
@@ -553,30 +561,33 @@ export function mountArt(target, state, audio, onFrame) {
       freeFlight: cue.camera !== 'Still', flyover: cue.camera !== 'Still', travel: cue.camera === 'Still' ? 0 : config.travel } : state
     const world = { ...base, glowStrength, cameraMotion: motion, zoom: (base.zoom ?? 1) * (1 + (cam.push + cam.impulse) * profile.camera), dragX: (base.dragX ?? 0) + cam.yaw * profile.camera, dragY: (base.dragY ?? 0) + cam.pitch * profile.camera }
     const sceneConfig = { ...config, glowStrength }
-    function drawScene(index) {
-      ctx.globalCompositeOperation = config.glow && glowStrength > 0 ? 'lighter' : 'source-over'
-      if (index === 7) return tunnel(ctx, view, frameTime, art, tuned, world, detail)
-      if (index === 8) return (liquid ??= new Liquid()).draw(ctx, view, frameTime, art, tuned, world, detail, step)
-      if (index === 9) return landscape(ctx, view, frameTime, art, tuned, world, detail)
+    // Draw one scene into a target context with its own placement, signal and colors.
+    // Only the primary scene owns pointer interaction and the painting guide.
+    function drawScene(index, g, v, sig, colors, primary) {
+      const { cx, cy, radius } = v
+      g.globalCompositeOperation = config.glow && glowStrength > 0 ? 'lighter' : 'source-over'
+      if (index === 7) return tunnel(g, v, frameTime, sig, colors, world, detail)
+      if (index === 8) return (liquid ??= new Liquid()).draw(g, v, frameTime, sig, colors, primary ? world : { ...world, interaction: false }, detail, step)
+      if (index === 9) return landscape(g, v, frameTime, sig, colors, world, detail)
       if (index === 5) {
-        ctx.globalCompositeOperation = 'source-over'
+        g.globalCompositeOperation = 'source-over'
         const paint = state.guided ? (guidedPainting ??= new Painting(0)) : (painting ??= new Painting())
-        const guide = state.interaction && pointer && !state.exhibition
+        const guide = primary && state.interaction && pointer && !state.exhibition
           ? paint.point(pointer.x, pointer.y, width, height) : null
-        paint.paint(art, tuned, state.exhibition ? { ...config, frozen: Boolean(guided?.paused), paintPaused: false } : state,
+        paint.paint(sig, colors, state.exhibition ? { ...config, frozen: Boolean(guided?.paused), paintPaused: false } : state,
           step * (state.reduced ? 0.75 : 1), detail, guide)
-        paint.draw(ctx, width, height)
-        if (!paint.started && !state.exhibition) {
+        paint.draw(g, width, height)
+        if (primary && !paint.started && !state.exhibition) {
           const box = paint.bounds(width, height)
           const margin = Math.min(13, box.width * 0.03)
-          ctx.strokeStyle = ink(tuned[0], 0.29)
-          ctx.lineWidth = 1
-          ctx.strokeRect(box.x + margin, box.y + margin, box.width - margin * 2, box.height - margin * 2)
+          g.strokeStyle = ink(colors[0], 0.29)
+          g.lineWidth = 1
+          g.strokeRect(box.x + margin, box.y + margin, box.width - margin * 2, box.height - margin * 2)
         }
         return
       }
       if (index === 6) {
-        fractal(ctx, cx, cy, radius * camera.zoom, frameTime, art, tuned, sceneConfig, detail)
+        fractal(g, cx, cy, radius * camera.zoom, frameTime, sig, colors, sceneConfig, detail)
         return
       }
       const auto = world.auto && !state.reduced ? frameTime * world.cameraMotion : 0
@@ -598,27 +609,66 @@ export function mountArt(target, state, audio, onFrame) {
         const scale = distance / (distance - depth) * camera.zoom
         return [cx + dx + (tx * cosR - ty * sinR) * scale, cy + dy + (tx * sinR + ty * cosR) * scale, depth / radius]
       }
-      if (index === 10) return constellation.draw(ctx, project, radius * 0.86, frameTime, art, tuned, sceneConfig, detail, step, state.reduced, view)
-      if (index === 0 && layout < 0.995) halo(ctx, project, radius, frameTime, art, tuned, 1 - layout, state.reduced)
+      if (index === 10) return constellation.draw(g, project, radius * 0.86, frameTime, sig, colors, sceneConfig, detail, step, state.reduced, v)
+      if (index === 0 && primary && layout < 0.995) halo(g, project, radius, frameTime, sig, colors, 1 - layout, state.reduced)
       const layer = sceneLayers[index]
-      if (layer && !home) layer(ctx, { project, a: art, t: frameTime, c: art.palette, radius, view, amount: art.amount, gain: art.layerGain, dt: step, yaw })
+      if (layer && !home) layer(g, { project, a: sig, t: frameTime, c: sig.palette, radius, view: v, amount: sig.amount, gain: sig.layerGain, dt: step, yaw })
       if (index === 0 && config.sculpt && !home) {
-        sculpture(ctx, project, radius, frameTime, art, tuned, state, detail)
+        sculpture(g, project, radius, frameTime, sig, colors, state, detail)
       } else if (index === 1) {
         physics.dt = frozen ? 0 : Math.min(realDt, 0.033)
-        physics.pointer = state.exhibition ? null : pointer
-        if (art.kickHit && !physics.shock && !state.reduced) physics.shock = { x: cx, y: cy, age: 0.18 }
+        physics.pointer = state.exhibition || !primary ? null : pointer
+        if (sig.kickHit && !physics.shock && !state.reduced) physics.shock = { x: cx, y: cy, age: 0.18 }
         if (physics.shock) {
           physics.shock.age += physics.dt
           if (physics.shock.age >= 1) physics.shock = null
         }
-        universe(ctx, project, radius, frameTime, art, tuned, sceneConfig, detail, physics)
+        universe(g, project, radius, frameTime, sig, colors, sceneConfig, detail, physics)
       } else {
         const sceneDetail = index === 0 ? detail : detail * (0.68 + config.complexity * 0.42)
-        renderers[index](ctx, project, radius, frameTime, art, tuned, sceneConfig, sceneDetail, bloomAge)
+        renderers[index](g, project, radius, frameTime, sig, colors, sceneConfig, sceneDetail * (primary ? 1 : 0.8), bloomAge)
       }
     }
-    drawScene(state.mode)
+    // Scene Fusion: the secondary scene renders into the offscreen buffer and is composited by style.
+    // Depth Blend and Cinematic place it behind the primary; the other styles lay it over the top.
+    const fusion = state.fusion
+    const fusing = fusion?.active && !home && !state.guided && fusion.secondary !== state.mode
+    let behind = false
+    let fusionView = null
+    if (fusing) {
+      fusionBuffer ??= makeLayer(0, 0)
+      fusionGlow ??= makeLayer(1, 1)
+      if (fusionBuffer.width !== pixelWidth || fusionBuffer.height !== pixelHeight) {
+        fusionBuffer.width = pixelWidth
+        fusionBuffer.height = pixelHeight
+      }
+      const g = fusionBuffer.getContext('2d')
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.clearRect(0, 0, pixelWidth, pixelHeight)
+      g.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0)
+      g.globalAlpha = 1
+      splitSignal(secondarySignal, art, fusion, 'secondary')
+      // The secondary plays the palette with its first two roles swapped, so the scenes contrast but agree.
+      for (let c = 0; c < 3; c++) {
+        secondaryColors[0][c] = tuned[1][c]; secondaryColors[1][c] = tuned[0][c]
+        secondaryColors[2][c] = tuned[2][c]; secondaryColors[3][c] = tuned[3][c]
+      }
+      fusionView = secondaryView(state.mode, fusion.secondary, view, frameTime, art)
+      drawScene(fusion.secondary, g, fusionView, secondarySignal, secondaryColors, false)
+      behind = fusion.style === 'Depth Blend' || fusion.style === 'Cinematic'
+      const weight = Math.min(1, fusion.blend * 2) * fusionView.fade
+      if (behind) composite(ctx, fusionBuffer, fusionGlow, fusion.style, weight, view, frameTime, art)
+    } else if (fusionBuffer && !fusion?.active) {
+      // Release the buffers when fusion ends so repeated use cannot grow memory.
+      fusionBuffer.width = fusionBuffer.height = 0
+      fusionGlow.width = fusionGlow.height = 1
+      fusionBuffer = fusionGlow = null
+    }
+    const primaryWeight = fusing ? Math.min(1, (1 - fusion.blend) * 2) : 1
+    ctx.globalAlpha = primaryWeight
+    drawScene(state.mode, ctx, view, fusing ? splitSignal(primarySignal, art, fusion, 'primary') : art, tuned, true)
+    ctx.globalAlpha = 1
+    if (fusing && !behind) composite(ctx, fusionBuffer, fusionGlow, fusion.style, Math.min(1, fusion.blend * 2) * fusionView.fade, view, frameTime, art)
     if (!home && config.particles) {
       ctx.globalCompositeOperation = config.glow ? 'lighter' : 'source-over'
       effects.drawParticles(ctx, tuned)
@@ -653,6 +703,7 @@ export function mountArt(target, state, audio, onFrame) {
     guidedCanvas: () => guidedPainting?.started ? guidedPainting.canvas : null,
     clearGuided: () => { releasePaint(guidedPainting); guidedPainting = undefined },
     shock: (x, y) => { physics.shock = { x, y, age: 0 } },
+    dissolve: () => transition.start(canvas, previousMode, state.mode, { ...state, transitionStyle: 'Dissolve' }),
     shatter: () => constellation.kick(2, 1.9),
     canvas: () => canvas,
     pause,
@@ -664,6 +715,7 @@ export function mountArt(target, state, audio, onFrame) {
       releasePaint(guidedPainting)
       if (liquid) liquid.wash.width = 0
       transition.clear()
+      if (fusionBuffer) fusionBuffer.width = 0
     }
   }
 }

@@ -25,6 +25,20 @@
       </button>
       <div class="header-actions">
         <button id="library-open" class="quiet library-button" aria-expanded="false" aria-controls="library" data-tip="Ten original soundscapes"><span data-icon="library"></span><span class="label">Sound Library</span></button>
+        <button id="fusion-open" class="quiet" aria-expanded="false" aria-controls="fusion" data-tip="Combine two scenes into one artwork"><span data-icon="fusion"></span><span class="label">Fusion</span></button>
+        <div class="split-button" id="surprise-group">
+          <button id="surprise" class="quiet surprise-main" data-tip="Quick Surprise: new scene, palette and look"><span data-icon="sparkle"></span><span class="label">Surprise Me</span></button>
+          <button id="surprise-more" class="quiet surprise-more" aria-haspopup="menu" aria-expanded="false" aria-controls="surprise-menu" aria-label="More Surprise Me options"><span data-icon="chevron"></span></button>
+          <div id="surprise-menu" class="surprise-menu" role="menu" hidden>
+            <button role="menuitem" type="button" data-surprise="quick"><strong>Quick Surprise</strong><span>New scene, palette and look. Keeps your audio.</span></button>
+            <button role="menuitem" type="button" data-surprise="full"><strong>Full Surprise</strong><span>Also picks a Sound Library track, sometimes a fusion.</span></button>
+            <button role="menuitem" type="button" data-surprise="experimental"><strong>Experimental</strong><span>Unusual fusions with bolder, controlled effects.</span></button>
+            <hr>
+            <button role="menuitem" type="button" id="surprise-undo" disabled><span data-icon="reset"></span> Undo Surprise</button>
+            <button role="menuitem" type="button" id="surprise-save" disabled><span data-icon="heart"></span> Save to Favorites</button>
+            <div class="surprise-favorites" id="surprise-favorites" aria-label="Favorites"></div>
+          </div>
+        </div>
         <button id="guided-open" class="quiet" aria-label="Guided Exhibition" data-tip="A narrated five-chapter journey"><span data-icon="guided"></span><span class="label">Guided</span></button>
         <button id="exhibit" class="quiet" aria-label="Exhibition Mode" data-tip="Hands-free gallery loop · Esc to exit"><span data-icon="exhibit"></span><span class="label">Exhibition</span></button>
         <button id="studio-toggle" class="quiet studio-toggle" aria-pressed="false" data-tip="Creative tools, presets and capture"><span data-icon="studio"></span><span class="label">Studio</span></button>
@@ -125,10 +139,106 @@
           <button id="library-loop" class="quiet icon-button" aria-pressed="false" aria-label="Repeat track" data-tip="Repeat track"><span data-icon="repeat"></span></button>
         </div>
         <label class="library-volume"><span data-icon="volume"></span><span class="sr-only">Volume</span><input id="library-volume" type="range" min="0" max="1" step="0.01" value="0.65"></label>
+        <button type="button" id="library-dna" class="pair-chip dna-chip"><span data-icon="dna"></span>Sound DNA of this track</button>
         <p class="pair" id="pair"><span class="pair-label">Pairs with</span><button id="pair-scene" class="pair-chip" type="button"></button><button id="pair-palette" class="pair-chip" type="button"><i></i><span></span></button></p>
       </section>
       <ol id="library-list" class="library-list" aria-label="Tracks"></ol>
     </aside>
+    <aside id="fusion" class="side-panel fusion-panel chrome" aria-labelledby="fusion-title" hidden>
+      <div class="library-head">
+        <h2 id="fusion-title"><span class="fusion-mark" aria-hidden="true"></span>Scene Fusion</h2>
+        <button id="fusion-close" class="quiet icon-button" aria-label="Close Scene Fusion"><span data-icon="close"></span></button>
+      </div>
+      <div class="side-scroll">
+        <div class="fusion-presets" id="fusion-presets" aria-label="Fusion presets"></div>
+        <div class="fusion-pair">
+          <label class="studio-field">Primary <select id="fusion-primary"></select></label>
+          <button type="button" id="fusion-swap-scenes" class="quiet icon-button" aria-label="Swap scenes" data-tip="Swap scenes"><span data-icon="repeat"></span></button>
+          <label class="studio-field">Secondary <select id="fusion-secondary"></select></label>
+        </div>
+        <p class="fusion-roles" id="fusion-roles"></p>
+        <label class="slider-row">Blend <input id="fusion-blend" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+        <p class="fusion-label">Fusion style</p>
+        <div class="segments wrap" id="fusion-style" role="radiogroup" aria-label="Fusion style"></div>
+        <p class="studio-hint" id="fusion-style-note"></p>
+        <p class="fusion-label">Audio mapping</p>
+        <div class="segments" id="fusion-mapping" role="radiogroup" aria-label="Audio mapping"></div>
+        <label class="form-row" id="fusion-swap-row">Secondary takes the bass and mids <input type="checkbox" id="fusion-swap-bands"></label>
+        <div id="fusion-custom" class="fusion-custom" hidden>
+          <label class="slider-row">Secondary bass <input id="fusion-custom-bass" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+          <label class="slider-row">Secondary mids <input id="fusion-custom-mid" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+          <label class="slider-row">Secondary treble <input id="fusion-custom-high" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+        </div>
+        <p class="fusion-label">Visual complexity</p>
+        <div class="segments" id="fusion-complexity" role="radiogroup" aria-label="Visual complexity"></div>
+        <form id="fusion-save-form" class="fusion-save">
+          <input id="fusion-name" maxlength="40" placeholder="Name this fusion" aria-label="Fusion preset name" required>
+          <button class="quiet">Save preset</button>
+        </form>
+      </div>
+      <div class="fusion-actions">
+        <button type="button" id="fusion-random" class="quiet"><span data-icon="shuffle"></span> Randomize</button>
+        <button type="button" id="fusion-toggle" class="source primary">Activate Fusion</button>
+      </div>
+    </aside>
+    <div id="surprise-toast" class="surprise-toast" role="status" aria-live="polite" hidden>
+      <span class="sparkle" aria-hidden="true" data-icon="sparkle"></span>
+      <div class="toast-copy"><strong id="surprise-title"></strong><span id="surprise-subtitle"></span></div>
+      <div class="toast-actions" id="surprise-actions">
+        <button type="button" class="quiet" id="surprise-again">Another</button>
+        <button type="button" class="quiet" id="surprise-toast-undo">Undo</button>
+        <button type="button" class="quiet icon-button" id="surprise-toast-save" aria-label="Save to Favorites" data-tip="Save to Favorites"><span data-icon="heart"></span></button>
+      </div>
+      <div class="toast-actions" id="surprise-confirm" hidden>
+        <button type="button" class="quiet" id="surprise-cancel">Keep my audio</button>
+        <button type="button" class="source primary" id="surprise-continue">Switch</button>
+      </div>
+    </div>
+    <dialog id="dna-dialog" class="feature-dialog dna-dialog" aria-labelledby="dna-heading">
+      <div class="feature-heading"><h2 id="dna-heading"><span data-icon="dna"></span> Sound DNA</h2><button type="button" class="quiet" data-close="dna-dialog">Close</button></div>
+      <p class="dna-lede">Turn a whole track into a visual fingerprint. The same audio and settings always draw the same artwork. Audio is analyzed here in your browser and never uploaded.</p>
+      <div class="dna-layout">
+        <div class="dna-controls">
+          <label class="studio-field">Source <select id="dna-source"></select></label>
+          <div id="dna-file-row" class="dna-row" hidden><button type="button" class="quiet" id="dna-file-pick">Choose an MP3</button><span id="dna-file-name" class="studio-hint">No file chosen</span></div>
+          <div id="dna-mic-row" class="dna-row" hidden><button type="button" class="quiet" id="dna-record">Record from microphone</button><span id="dna-record-status" class="studio-hint">Records only while you choose, up to 60 s.</span></div>
+          <p class="fusion-label">Style</p>
+          <div class="segments wrap" id="dna-style" role="radiogroup" aria-label="DNA style"></div>
+          <label class="studio-field">Palette <select id="dna-palette"></select></label>
+          <p class="fusion-label">Detail</p>
+          <div class="segments" id="dna-detail" role="radiogroup" aria-label="Detail level"></div>
+          <label class="studio-field">Seed <input id="dna-seed" type="number" min="0" max="9999" value="0"></label>
+          <div class="dna-progress" id="dna-progress" hidden><span id="dna-stage"></span><progress id="dna-bar" max="1" value="0"></progress></div>
+          <div class="dna-buttons">
+            <button type="button" class="source primary" id="dna-generate">Generate</button>
+            <button type="button" class="quiet" id="dna-cancel" hidden>Cancel</button>
+          </div>
+          <div class="dna-buttons">
+            <button type="button" class="quiet" id="dna-save" disabled>Save to Gallery</button>
+            <button type="button" class="quiet" id="dna-export" disabled>Export PNG</button>
+            <button type="button" class="quiet" id="dna-compare-open">Compare songs</button>
+          </div>
+        </div>
+        <figure class="dna-preview">
+          <canvas id="dna-canvas" width="900" height="900" aria-label="Sound DNA artwork preview"></canvas>
+          <figcaption id="dna-caption">Choose a source and press Generate.</figcaption>
+          <dl class="dna-facts" id="dna-facts"></dl>
+        </figure>
+      </div>
+      <input id="dna-file" type="file" accept=".mp3,audio/mpeg" hidden>
+    </dialog>
+    <dialog id="dna-compare" class="feature-dialog dna-compare" aria-labelledby="dna-compare-heading">
+      <div class="feature-heading"><h2 id="dna-compare-heading">Compare Sound DNA</h2><button type="button" class="quiet" data-close="dna-compare">Close</button></div>
+      <div class="feature-line">
+        <div class="segments wrap" id="dna-compare-style" role="radiogroup" aria-label="Comparison style"></div>
+        <button type="button" class="quiet" id="dna-compare-export">Export side by side</button>
+      </div>
+      <div class="dna-compare-grid">
+        <figure><label class="studio-field">Left <select id="dna-compare-a"></select></label><canvas id="dna-compare-canvas-a" width="700" height="700"></canvas><dl class="dna-facts" id="dna-compare-facts-a"></dl></figure>
+        <figure><label class="studio-field">Right <select id="dna-compare-b"></select></label><canvas id="dna-compare-canvas-b" width="700" height="700"></canvas><dl class="dna-facts" id="dna-compare-facts-b"></dl></figure>
+      </div>
+      <p class="studio-hint" id="dna-compare-note">Save two Sound DNA artworks to the Gallery to compare them. These are measurements of the audio, not judgments about genre or mood.</p>
+    </dialog>
     <aside class="studio-sidebar studio-left chrome" id="studio-left" aria-label="Studio scene controls" hidden>
       <details class="panel studio-panel" open>
         <summary>Scenes</summary>
@@ -151,6 +261,8 @@
       <details class="panel studio-panel" open>
         <summary>Creative tools</summary>
         <div class="studio-body">
+          <button id="fusion-open-studio" class="quiet">Scene Fusion</button>
+          <button id="dna-open" class="quiet">Sound DNA</button>
           <button id="composer-open" class="quiet">Composer</button>
           <button id="gallery-open" class="quiet">Artwork Gallery</button>
           <button id="performance-open" class="quiet">Cinematic Performance</button>
@@ -265,6 +377,7 @@
         <a id="gallery-original" class="quiet" target="_blank" rel="noopener">View full size</a>
         <button id="gallery-download" class="quiet">Export PNG</button>
         <button id="gallery-restore" class="quiet">Reopen scene settings</button>
+        <button id="gallery-compare" class="quiet" hidden>Compare</button>
         <button id="gallery-delete" class="quiet">Delete artwork</button>
       </div>
       <div id="gallery-detail" hidden></div>

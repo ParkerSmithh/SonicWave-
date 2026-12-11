@@ -1,4 +1,4 @@
-# SONICWAVE 3.7
+# SONICWAVE 3.8
 
 **Where Sound Takes Shape.**
 
@@ -123,8 +123,45 @@ Sound Painting records each stroke in its current colors. A shift in the music c
 ## Creative tools
 
 - **Sound Composer.** Write a 16-step pattern for bass, percussion, pad, and melody. Adjust tempo, mute or solo instruments, and save or load patterns in this browser. The composer uses the same audio and analysis path as the Sound Library and files. Enable instrument mapping to send timed note events to scale, pulses, motion, and detail.
-- **Artwork Gallery.** Enter a title in Capture and choose Save to gallery. Open Artwork Gallery to view the original locally, export a PNG, delete a piece, or reopen its scene settings. The gallery stores images using IndexedDB and displays storage use. Export work before clearing browser data.
+- **Artwork Gallery.** Enter a title in Capture and choose Save to gallery. Open Artwork Gallery to view the original locally, export a PNG, delete a piece, or reopen its scene settings. Sound DNA artworks appear in the same gallery with a **Compare** button instead of scene settings. The gallery stores images using IndexedDB and displays storage use. Export work before clearing browser data.
 - **Cinematic Performance.** Arrange an ordered list of scenes, choose each duration and viewpoint, and optionally enable visual crescendos. Save the sequence and start it in fullscreen. The existing Exhibition scene selection has its own settings.
+
+## Scene Fusion
+
+Choose **Fusion** in the header (or **Studio → Creative tools → Scene Fusion**) to combine two scenes in one artwork. Both scenes are drawn by the same render loop and analyze the same audio. The second scene is drawn into one offscreen buffer and composited with the first, so there is still one canvas and one AudioContext.
+
+- **Presets.** Six curated pairings, each with a preview and a short description: Cosmic Core (The Organism inside Particle Universe), Infinite Geometry (Geometric Chaos travelling through the Infinite Sound Tunnel), Living Frequencies (Frequency Flow weaving through Sound Bloom), Digital Horizon (Fractal Dimension in the sky above Sound Landscape), Liquid Energy (Particle Universe turning inside Liquid Sound), and Celestial Garden (Sound Bloom above Sound Landscape).
+- **Primary and Secondary.** The primary scene keeps pointer interaction and its own scene tools. The secondary is placed according to what kind of scene it is. A sculptural "object" sits inside a "world" (tunnel, liquid, landscape), floats in the landscape's sky, or travels through the tunnel. Two objects surround each other at different scales. Choosing the secondary scene in the scene bar swaps the pair. **Swap** does the same from the panel.
+- **Blend** sets how strongly the secondary shows. **Style** chooses how the two meet: Overlay (the secondary sits over the primary), Additive Glow (light from both adds up, with a soft bloom), Depth Blend (the secondary sits behind the primary, in depth), Interwoven (the secondary shows through rings that breathe with the bass), or Cinematic (the secondary becomes a soft, defocused backdrop).
+- **Audio mapping.** Shared Audio gives both scenes the full signal. Split Frequencies gives one scene the bass and mids and the other the treble, with a switch to swap them. Custom Mapping sets the secondary's bass, mid, and treble response. Loudness, energy state, and major beat events stay shared, so the scenes still move together.
+- **Visual complexity** (Minimal, Balanced, Immersive) is the same setting as in Studio. The secondary scene draws at slightly reduced detail.
+- **Activate / Exit, Randomize, Save preset.** Randomize favors pairings whose roles complement each other. Saved fusions are kept in this browser under their own key and never overwrite Studio presets. Delete them with ×.
+
+Fusion pauses during the Guided Exhibition and on the landing screen. Sound Painting keeps its ink when it is fused, used as the secondary, or left and revisited.
+
+## Sound DNA
+
+Open **Studio → Creative tools → Sound DNA**, or choose **Sound DNA of this track** in the Sound Library. Sound DNA analyzes a whole track and draws a still image from it. The same audio, style, palette, detail, and seed always produce the same artwork.
+
+- **Sources.** Any of the ten library tracks is rendered offline in the browser with its real synthesis (no playback needed). An uploaded MP3 is decoded in memory. A microphone recording is made only when you press **Record from microphone**, stops at 60 seconds, and stays in the page.
+- **Analysis.** Every frame of the track is measured for loudness, bass, mid and treble energy, spectral brightness, spectral change, and a 24-band spectrum. The result is summarized into duration, average loudness, dynamic range, band balance, brightness, onset rate, an estimated tempo, and rhythmic regularity. The progress bar shows real rendering and analysis progress. **Cancel** stops the work immediately.
+- **Styles.** Radial Signature wraps the track around a circle with time as the angle. Frequency Constellation places the strongest onsets as stars on a spiral through time, nudged by their brightness, and links events that sound alike. A steadier rhythm winds the spiral further. Sonic Landscape draws stacked ridges from the spectrum over time.
+- **Palette** can follow the sound (chosen from its brightness and bass) or use any SonicWave palette. **Detail** and **Seed** vary the drawing without changing the measurements.
+- **Save, Export, Compare.** Save to Gallery stores the image and its measurements. Export PNG writes a 3000 × 3000 image. **Compare songs** shows two fingerprints side by side with their measurements and exports a 3200 × 1860 comparison image. The measurements describe the audio. They are not judgments about genre or mood.
+
+Sound DNA never stores the audio. Only the finished image and the numbers measured from the sound are saved, and only when you choose Save.
+
+## Surprise Me
+
+**Surprise Me** in the header picks a new combination in one click and names it in a short card, for example "OPALINE LATTICE / Geometric Chaos + The Organism · Ethereal Bloom · Opal". Choose **Another** for the next one or **Undo** to return to exactly what you had.
+
+- **Quick Surprise** (the main button) changes the scene, palette, and look (glow, trails, camera motion, effects, and visual complexity). It keeps your audio.
+- **Full Surprise** (from the arrow menu) also picks a Sound Library track and sometimes a fusion.
+- **Experimental** always builds a fusion with bolder, still-controlled effects.
+
+Choices are weighted rather than purely random. Scenes, palettes, and tracks used recently become less likely, calmer music (the live energy for Quick, the track's character for Full) favors calmer scenes, palettes, and looks, and fusions prefer pairings that fit together. Before Full or Experimental replaces an uploaded file, the microphone, or a Composer pattern, the card asks first. **Keep my audio** cancels. Surprise Me never runs during the Guided Exhibition or an Exhibition, never switches tracks while a recording runs, never clears Sound Painting, never overwrites presets, and never changes Sensitivity or Reactivity.
+
+**Save to Favorites** keeps up to 20 combinations in this browser: the scene or fusion, palette, look, and library track. Uploaded audio and microphone input are never part of a favorite.
 
 ## Guided Exhibition
 
@@ -154,7 +191,7 @@ Settings also offer rendering quality, motion trails, particles, glow, view drif
 | F | Toggle fullscreen |
 | H | Hide or show controls |
 | R | Reset visual motion and viewpoint |
-| Escape | Leave an exhibition or close Settings |
+| Escape | Leave an exhibition, or close Settings, Scene Fusion, the Sound Library, or the Surprise menu |
 
 Shortcuts are suspended while you type in a field. When a button has focus, Space and Enter activate that button and the other shortcuts still work. During playback, the controls fade after a few seconds without input. Move the pointer or press a key to bring them back.
 
@@ -168,7 +205,7 @@ npm run preview
 
 The interface follows the dark-void design system in [DESIGN.md](DESIGN.md). The Inter typeface is bundled from `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL.txt`), so the build works offline.
 
-Publish the contents of `dist/` on a static HTTP(S) host. Keep the assets directory beside its HTML file. The production build uses one native Canvas 2D render loop and a shared Web Audio graph. Device access is limited to audio and starts when you select Microphone.
+Publish the contents of `dist/` on a static HTTP(S) host. Keep the assets directory beside its HTML file. The production build uses one native Canvas 2D render loop and a shared Web Audio graph. Device access is limited to audio and starts when you select Microphone or press Record in Sound DNA. All analysis, including Sound DNA, runs locally in the browser. No audio is uploaded anywhere.
 
 See [the artist statement](docs/artist-statement.md), [the project process](docs/project-process.md), and [the critique notes](docs/critique-notes.md).
 
@@ -179,5 +216,11 @@ See [the artist statement](docs/artist-statement.md), [the project process](docs
 ![Live Constellation scene with the palette selector](docs/screenshots/live-desktop.png)
 
 ![The constellation breaking apart](docs/screenshots/constellation-shatter.png)
+
+![Scene Fusion: the Cosmic Core preset](docs/screenshots/scene-fusion.png)
+
+![Sound DNA: the Radial Signature of Ocean Dreams](docs/screenshots/sound-dna.png)
+
+![Surprise Me naming an experimental fusion](docs/screenshots/surprise-me.png)
 
 Phone layouts are in [docs/screenshots](docs/screenshots).

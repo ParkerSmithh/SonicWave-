@@ -22,3 +22,11 @@
 The guided work follows a pulse through movement and making, then returns to stillness. Use the four-minute version for an uninterrupted viewing. Use the 90-second version if the class needs time for comparison or discussion. Pause after the ending, then show the saved guided painting as the object that remains from that specific playback. The [presentation notes](presentation.md) include brief lines to introduce each part.
 
 Try a bass-heavy passage followed by a brighter section in Sound Painting. Pause the brush and look for where later colors meet the earlier strokes. Ask whether the color boundary makes the change in the music easier to remember.
+
+## SonicWave 3.8 critique
+
+- **Fusion.** Play Neon Pulse and open the Cosmic Core preset. Switch the audio mapping from Shared Audio to Split Frequencies. Ask whether the two scenes now read as two voices of one track, or as two separate works sharing a frame.
+- **Sound DNA.** Generate Cosmic Drift and Digital Chaos in the same style and open Compare. The measurements are listed beside each image. Ask which visual differences a viewer can trace back to a number, and which ones they read as character without knowing the numbers.
+- **Identity.** Generate the same track twice to show that it always draws the same image. Then change only the seed. Discuss whether the fingerprint belongs to the sound, the settings, or the person who chose them.
+- **Discovery.** Let someone who has not used SonicWave press Surprise Me three times, then Undo. Ask whether chance led them somewhere they would not have chosen, and whether the named card ("COSMIC PULSE") changes how they look at the result.
+- **Question for critique.** When the software chooses the scene, palette or pairing, where does authorship sit: with the music, the system, or the visitor who decides what to keep?

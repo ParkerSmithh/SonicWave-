@@ -254,3 +254,60 @@ The layers cost very little everywhere except Sound Bloom, which adds about 3 ms
 - that the tunnel, landscape and fractal draw their own layers, and that layer colors come from the palette.
 
 All 59 tests pass. On the production build the full browser review passed, as did Guided Exhibition, Studio, upload, the microphone, PNG export, WebM recording, 44 rapid scene switches on Immersive and a one-minute stability run, with no errors.
+
+## SonicWave 3.8 fusion, Sound DNA and Surprise Me
+
+3.8 adds three ways to explore the existing work without changing how it listens. The audio engine, Sensitivity and Reactivity are untouched.
+
+### Scene Fusion
+
+The first question was how to draw two scenes without doubling the cost or adding a second audio graph. I kept the single render loop and the single AudioContext. The secondary scene draws into one offscreen buffer, plus a quarter-size buffer for bloom, and is then composited with the primary in one of five styles. Both buffers are released when fusion ends.
+
+Placing one full-screen scene on top of another looked like a double exposure, so I gave every scene a role. "Objects" (The Organism, Geometric Chaos, Sound Bloom, Fractal Dimension, Constellation) are sculptures. "Fields" (Particle Universe, Frequency Flow) fill space. "Worlds" (the tunnel, liquid and landscape) are places. Sound Painting is a canvas. The role decides the placement. An object inside a world travels down the tunnel or hangs in the landscape's sky at 20% of the height, two objects surround one another at 1.3 to 1.45 times the scale, and a field wraps around an object. The six presets were chosen from pairings where those relationships read clearly.
+
+Two scenes reacting to the same bass hit look busy rather than connected. Split Frequencies sends the bass and mids to one scene and the treble to the other. It keeps loudness, the energy state and major beat events shared, so the pair still rises and resolves together. The secondary scene draws with its palette's first two roles exchanged, so the two remain distinguishable within one palette. Only the primary receives pointer input and the painting guide, and the secondary draws at 0.8 of the detail level. Sound Painting's ink is never cleared by fusing, swapping or leaving the scene.
+
+### Sound DNA
+
+Sound DNA needed whole-track measurements, not the live analyser's view of the current moment. Library tracks are rendered offline at 22,050 Hz with the same synthesis code that plays them. The render is paused every few seconds to schedule the next notes, which is also where the progress bar gets real values. Each frame is then measured with a radix-2 FFT and summarized into 160 to 240 time segments, onsets, and an overall profile. Tempo comes from autocorrelation between 60 and 180 BPM, and a separate regularity value says whether a steady pulse exists at all. When it does not, the panel reports "No steady pulse" rather than a made-up BPM.
+
+My first onset threshold was too strict: a test of bass pulses at 2 per second detected only 1.5. I lowered the threshold from 1.6 to 1.2 standard deviations above the local mean, which found 1.58 per second without picking up the quiet test tracks' noise. The drawing is seeded from a hash of the measurements, so the same audio and settings always give the same image. The browser test generated the same library track twice and compared the canvases pixel for pixel. Only the image and the numbers are saved. The audio is never stored, and the microphone records only after an explicit click, for at most 60 seconds.
+
+### Surprise Me
+
+Pure randomness kept producing repeats and awkward pairings. Choices are weighted instead. Anything used in the last five surprises drops to 15% weight, and the music's energy shifts the odds for scenes, palettes and looks. Quick uses the live signal; Full uses the chosen track's character. Quick Surprise never touches audio. Full and Experimental ask before replacing an upload, the microphone or a Composer pattern. Undo restores the scene, fusion, palette, look and audio, including the position in a library track or an uploaded file. Surprise Me refuses to run during the Guided Exhibition or an Exhibition, and it will not change tracks while a recording runs.
+
+### What the browser tests found
+
+- Cancelling Sound DNA while a library track was still rendering left the panel stuck. My pause handler returned without resuming the offline render. It now always resumes (in silence after a cancel), and the cancel rejects immediately.
+- At widths up to 1240 px the Sound Library label spilled over the new Fusion button. This was an older specificity bug that the new button exposed.
+- On phones the extra Surprise control pushed Settings off the header. Below 460 px the header now shows only the SonicWave mark beside the controls.
+- The Surprise card covered long fusion titles at the top center. It now sits at the top right, beside any open panel, or at the bottom on phones.
+- Compare first opened with the same track on both sides. It now picks a different track for the right side when one exists.
+
+### SonicWave 3.8 verification
+
+All 68 automated tests pass. Nine are new and cover fusion roles and presets, frequency splitting, placement, Surprise variety, recency and safety rules, the FFT, analysis differences between tracks, determinism across DNA styles, and cancel and progress. In the browser:
+
+- all six fusion presets and all five styles ran;
+- swapping scenes, saving a custom fusion and exiting all worked, and Studio presets were untouched;
+- six Quick Surprises kept the library track playing and gave six different scenes;
+- Undo, Full, Experimental and Favorites worked;
+- the upload confirmation appeared, and both "Keep my audio" and Quick Surprise kept the file;
+- Sound DNA ran for a library track, an upload and a microphone recording, with save, export, compare and the comparison export;
+- one AudioContext existed throughout, and saved gallery records hold no audio.
+
+The 19-check full review, the Studio and gallery suite, the four-minute Guided Exhibition, and the sensitivity and painting checks all passed with no errors. A library track takes about 8 seconds from Generate to finished artwork.
+
+Main-thread time per browser animation frame at 1080p, High quality, looping electronic music. As in 3.7, the drawn frame costs roughly four times these figures:
+
+| Preset | Single scene | Fusion, Balanced | Fusion, Immersive |
+| --- | --- | --- | --- |
+| Cosmic Core | 1.71 ms | 1.85 ms | 1.81 ms |
+| Infinite Geometry | 0.55 ms | 0.74 ms | 0.73 ms |
+| Living Frequencies | 1.70 ms | 2.12 ms | 2.09 ms |
+| Digital Horizon | 0.54 ms | 0.76 ms | 0.71 ms |
+| Liquid Energy | 0.75 ms | 0.88 ms | 0.88 ms |
+| Celestial Garden | 0.51 ms | 1.56 ms | 1.54 ms |
+
+Fusion adds 0.1 to 1.1 ms per animation frame. Celestial Garden costs most because Sound Bloom becomes the secondary. These figures cover only the main thread. GPU compositing of the offscreen buffer is not included, and the machine is a fast desktop, so older laptops and phones will have less headroom. Minimal complexity or Low quality are the first things to try there.

@@ -25,7 +25,18 @@ async function transact(mode, operation) {
   }
 }
 
-export function setupGallery({ capture, settings, restore, announce, download }) {
+// Shared helpers so Sound DNA can save to and read from the same local gallery.
+export async function addArtwork(record) {
+  const count = await transact('readwrite', store => {
+    const current = store.count()
+    current.onsuccess = () => { if (current.result < limit) store.add(record) }
+    return current
+  })
+  return count < limit
+}
+export const listArtworks = () => transact('readonly', store => store.getAll())
+
+export function setupGallery({ capture, settings, restore, announce, download, compare }) {
   const gallery = document.querySelector('#gallery-dialog')
   const list = document.querySelector('#gallery-list')
   const detail = document.querySelector('#gallery-detail')
@@ -60,6 +71,9 @@ export function setupGallery({ capture, settings, restore, announce, download })
     const full = image(item)
     detailUrl = full.src
     document.querySelector('#gallery-original').href = detailUrl
+    // Sound DNA artwork can be compared; it has no scene settings to reopen.
+    document.querySelector('#gallery-compare').hidden = item.kind !== 'dna'
+    document.querySelector('#gallery-restore').hidden = item.kind === 'dna'
     detail.replaceChildren(full)
     detail.hidden = false
     document.querySelector('#gallery-actions').hidden = false
@@ -125,6 +139,11 @@ export function setupGallery({ capture, settings, restore, announce, download })
   gallery.addEventListener('close', () => { revision++; release(); list.replaceChildren(); detail.replaceChildren(); items = [] })
   document.querySelector('#gallery-download').onclick = () => {
     if (selected) download(selected.blob, (selected.title.replace(/[<>:"/\\|?*]/g, '-') || 'SonicWave') + '.png')
+  }
+  document.querySelector('#gallery-compare').onclick = () => {
+    if (!selected) return
+    gallery.close()
+    compare?.(selected)
   }
   document.querySelector('#gallery-restore').onclick = () => {
     if (!selected) return
