@@ -38,16 +38,16 @@ function organism(ctx, project, radius, t, a, colors, config, quality) {
   const [primary, bright, white, dark] = colors
   const hop = quality > 0.84 ? 1 : 2
   const strands = []
-  const breathe = 1 + 0.025 * sin(t * 1.2) + a.bass * 0.28
+  const breathe = 1 + 0.025 * sin(t * 1.2) + a.bass * 0.34 + a.kick * 0.16
   for (let j = 0; j < rings.length; j += hop) {
     const strand = []
     for (let i = 0; i < rings[j].length; i += hop) {
       const [x, y, z, phi, theta, grain] = rings[j][i]
-      const lobes = sin(4 * theta + 3 * phi + t * 0.58) * sin(phi) ** 2
-      const pleat = cos(6 * phi - 3 * theta + t * 0.45 + sin(theta * 2 + t * .24) * a.mid * .8)
+      const lobes = sin(4 * theta + 3 * phi + t * 0.58 + a.mid * 1.2) * sin(phi) ** 2
+      const pleat = cos(6 * phi - 3 * theta + t * 0.45 + sin(theta * 2 + t * .24) * a.mid * 1.8)
       const ruffle = sin(15 * theta + 11 * phi + t + a.mid * 4 + sin(phi * 9 - t * .6) * .75)
-      const wave = a.beat * sin(phi * 11 - (1 - a.beat) * 12) * 0.095
-      const r = radius * breathe * (0.75 + lobes * (0.23 + a.mid * 0.15) + pleat * 0.13 + ruffle * (0.032 + a.high * 0.09) + wave)
+      const wave = a.beat * sin(phi * 11 - (1 - a.beat) * 12) * 0.16
+      const r = radius * breathe * (0.75 + lobes * (0.2 + a.mid * 0.32) + pleat * (0.1 + a.mid * 0.1) + ruffle * (0.028 + a.high * 0.16 + a.hat * 0.05) + wave)
       const twist = theta + y * 1.1 + 0.17 * sin(t * 0.52 + phi * 3)
       const point = project(sin(phi) * cos(twist) * r + 0.12 * radius * sin(phi * 4 + t * 0.4),
         (y * 1.05 + 0.09 * sin(3 * theta) * sin(phi) ** 2) * r, sin(phi) * sin(twist) * r)
@@ -97,11 +97,11 @@ function universe(ctx, project, radius, t, a, colors, config, quality, physics) 
     for (let i = group; i < limit; i += 4) {
       const [u, v, w, grain, arm] = particles[i]
       const branch = Math.floor(arm * 4)
-      const orbit = (0.04 + u ** 1.22 * 1.88) * radius * (1 - a.bass * 0.39 + a.beat * (0.09 + u * 0.32))
-      const theta = branch * TAU / 4 + u * (5.4 + a.mid * 1.5) + t * (0.14 + 0.22 * (1 - u)) + (v - 0.5) * (0.14 + u * .71) + sin(u * 13 - t * .55 + branch) * .14
+      const orbit = (0.04 + u ** 1.22 * 1.88) * radius * (1 - a.bass * 0.45 + a.kick * (0.12 + u * 0.5))
+      const theta = branch * TAU / 4 + u * (5.4 + a.mid * 3.2) + t * (0.14 + 0.22 * (1 - u)) + (v - 0.5) * (0.14 + u * .71) + sin(u * 13 - t * .55 + branch) * .14
       const y = (w - 0.5) * radius * (0.11 + u * 0.73) + sin(theta * 2 + t) * radius * (0.055 + a.mid * 0.1)
       const [x, sy, depth] = project(cos(theta) * orbit, y, sin(theta) * orbit)
-      const size = (0.65 + grain ** 6 * 2 + a.high * 1.5) * (1 + depth * 0.27)
+      const size = (0.65 + grain ** 6 * 2 + a.high * 1.6 + a.hat * grain * 2.4) * (1 + depth * 0.27)
       const stretch = group === 1 ? size * (1.9 + a.mid * 4) : size * (1 + a.beat * 0.75)
       const k = i * 4
       if (dt) {
@@ -117,7 +117,7 @@ function universe(ctx, project, radius, t, a, colors, config, quality, physics) 
             fy += dy * pull
           }
         }
-        if (config.interaction && shock) {
+        if (shock) {
           const dx = x + offsets[k] - shock.x
           const dy = sy + offsets[k + 1] - shock.y
           const distance = Math.hypot(dx, dy)
@@ -134,7 +134,7 @@ function universe(ctx, project, radius, t, a, colors, config, quality, physics) 
     }
     ctx.fill()
   }
-  if (shock && config.interaction) {
+  if (shock) {
     ctx.beginPath()
     ctx.arc(shock.x, shock.y, ring, 0, TAU)
     ctx.strokeStyle = ink(colors[1], (1 - shock.age) * 0.42)
@@ -163,12 +163,12 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
       const strand = []
       for (let i = 0; i < 104; i++) {
         const u = i / 103 * 2 - 1
-        const band = (line / lines - 0.5) * (0.36 + a.mid * 0.29)
-        const phase = ribbon * 0.76 + u * (4.2 + a.mid * 3.5) - t * (0.65 + ribbon * 0.021)
-        const wave = sin(phase) * (0.24 + a.bass * 0.51)
-        const ripple = sin(u * 35 - t * 3 + ribbon) * (0.019 + a.high * 0.091)
+        const band = (line / lines - 0.5) * (0.3 + a.mid * 0.62)
+        const phase = ribbon * 0.76 + u * (4.2 + a.mid * 5.5) - t * (0.65 + ribbon * 0.021)
+        const wave = sin(phase) * (0.2 + a.bass * 0.72)
+        const ripple = sin(u * 35 - t * 3 + ribbon) * (0.015 + a.high * 0.12 + a.hat * 0.05)
         const fold = sin(phase * .71 + ribbon * .12) * band
-        const hit = a.beat * 0.23 * sin(u * 9 + a.beat * 8) * (1 - Math.abs(u))
+        const hit = a.beat * 0.36 * sin(u * 9 + a.beat * 8) * (1 - Math.abs(u))
         strand.push(project(u * radius * 2.4, radius * (wave + ripple + fold + (ribbon - 2) * 0.19 + hit), radius * (band * cos(phase) + ribbon * 0.18 - 0.36)))
       }
       const accent = line % 7 === 0 ? 1 : 0
@@ -183,7 +183,7 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
       }
       path(ctx, strand)
       ctx.strokeStyle = gradients[accent]
-      ctx.lineWidth = line % 7 === 0 ? 1.2 : 0.52
+      ctx.lineWidth = line % 7 === 0 ? 1.2 + a.bass * 1.6 : 0.52 + a.bass * 0.4
       ctx.stroke()
       if (line === 0 || line === lines - 1) edges.push(strand)
       if (config.particles && line % 5 === 0) {
@@ -213,8 +213,8 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
   for (let ring = 0; ring < 5; ring++) {
     const points = Array.from({ length: 96 }, (_, i) => {
       const angle = i / 95 * TAU + t * 0.12
-      const orbit = radius * (0.44 + ring * 0.19 + a.beat * 0.2)
-      return project(cos(angle) * orbit, sin(angle * 2 + ring) * radius * (0.15 + a.mid * 0.25), sin(angle) * orbit)
+      const orbit = radius * (0.44 + ring * (0.17 + a.bass * 0.08) + a.kick * 0.3)
+      return project(cos(angle) * orbit, sin(angle * 2 + ring) * radius * (0.12 + a.mid * 0.45), sin(angle) * orbit)
     })
     path(ctx, points, true)
     ctx.strokeStyle = ink(colors[ring % 4], 0.19 + a.high * 0.32)
@@ -227,11 +227,11 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
     const [u, v, w, grain, arm] = particles[i]
     const band = i % 3
     const response = [a.bass, a.mid, a.high][band]
-    const angle = Math.floor(u * 8) * TAU / 8 + t * (0.12 + band * 0.06) + a.beat * u * 0.72
-    const orbit = radius * (.23 + Math.floor(v * 7) * .18 + a.beat * w * .39)
+    const angle = Math.floor(u * 8) * TAU / 8 + t * (0.12 + band * 0.06) + a.snare * u * 1.4 + a.kick * u * 0.5
+    const orbit = radius * (.23 + Math.floor(v * 7) * .18 * (0.85 + a.bass * 0.45) + a.beat * w * .5)
     const height = radius * ((Math.floor(w * 9) / 4 - 1) * (.36 + v * .58) + sin(angle * 3 + t + arm) * .13)
     const size = radius * (0.011 + (1 - band * 0.24) * grain ** 5 * 0.15) * (1 + response * 1.6)
-    const spin = t * (0.3 + a.mid * 0.62) + u * TAU
+    const spin = t * (0.3 + a.mid * 1.4) + u * TAU
     const shape = solids[band]
     const vertices = shape.vertices.map(([x, y, z]) => project(
       cos(angle) * orbit + (x * cos(spin) - z * sin(spin)) * size,
@@ -257,7 +257,7 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
   for (let layer = 0; layer < 5; layer++) {
     const petals = [11, 11, 8, 8, 5][layer]
     const petalColor = [0, 0, 0]
-    const scale = radius * (1.29 - layer * 0.2) * (1 + a.bass * 0.35)
+    const scale = radius * (1.29 - layer * 0.2) * (0.9 + a.bass * 0.5 + a.kick * 0.12)
     for (let petal = 0; petal < petals; petal++) {
       const tint = (.5 + .5 * sin(petal / petals * TAU + rotation * 2 + t * 0.13 + layer * 0.9)) * .85
       for (let c = 0; c < 3; c++) petalColor[c] = Math.round(mix(colors[layer % 4][c], colors[(layer + 1) % 4][c], tint))
@@ -268,8 +268,8 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
         for (let i = 0; i < 56; i++) {
           const u = i / 55
           const widening = sin(PI * u) ** (1.24 + layer * .09)
-          const theta = angle + u * (0.45 + 0.29 * sin(t * 0.41 + layer)) + edge * widening * (0.33 + a.mid * 0.23)
-          const r = scale * (0.045 + u * (0.92 - Math.abs(edge) * 0.17) + sin(u * (47 + layer * 3) - t * 3) * (.012 + .018 * a.high) * widening)
+          const theta = angle + u * (0.45 + 0.29 * sin(t * 0.41 + layer)) + edge * widening * (0.28 + a.mid * 0.45)
+          const r = scale * (0.045 + u * (0.92 - Math.abs(edge) * 0.17) + sin(u * (47 + layer * 3) - t * 3) * (.01 + .035 * a.high) * widening)
           const z = (sin(u * PI * 1.5 + layer * 0.3) * 0.19 + layer * 0.045) * scale
           points.push(project(cos(theta) * r, sin(theta) * r, z))
         }
@@ -332,6 +332,10 @@ function halo(ctx, project, radius, t, a, colors, presence, reduced) {
 }
 
 const renderers = [organism, universe, flow, chaos, bloom]
+export const sceneRenderers = { organism, universe, flow, chaos, bloom }
+// Reactivity presets scale how strongly audio drives each effect.
+export const reactivity = { Subtle: 0.55, Dynamic: 1, Extreme: 1.6 }
+const clampRange = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 export function mountArt(target, state, audio, onFrame) {
   let raf = 0
@@ -396,7 +400,11 @@ export function mountArt(target, state, audio, onFrame) {
       camera.zoom = 1
     }
     const frozen = guided ? guided.paused : state.frozen && state.started && !state.exhibition
-    if (!frozen) frameTime += realDt * (state.reduced ? 0.26 : 1) * (0.63 + (guided?.intensity ?? state.intensity) * 0.37)
+    // Once music is present it sets the pace: ambient slows the art, dense rhythm speeds it up.
+    const drive = reactivity[guided ? 'Dynamic' : state.reactivity] ?? 1
+    const tempo = clampRange(0.32 + a.levelSlow * 0.6 + a.activity * 1.05, 0.3, drive > 1 ? 1.9 : 1.6)
+    const pace = 1 + a.presence * (tempo - 1) * Math.min(1, drive)
+    if (!frozen) frameTime += realDt * (state.reduced ? 0.26 : 1) * (0.63 + (guided?.intensity ?? state.intensity) * 0.37) * pace
     if (!frozen) bloomAge = a.onset && !state.reduced ? 0 : bloomAge + realDt
     if (previousMode !== state.mode) {
       transition.start(canvas, previousMode, state.mode, state)
@@ -415,10 +423,14 @@ export function mountArt(target, state, audio, onFrame) {
     const cueAge = guided ? guided.progress : cue ? Math.min(1, (performance.now() - cue.from) / (cue.seconds * 1000)) : 0
     const crescendo = cue?.crescendo ? Math.sin(Math.PI * cueAge) * .38 : 0
     if (!frozen || !('level' in art)) {
-      art = { onset: a.onset }
-      for (const key of ['bass', 'mid', 'high', 'level', 'beat']) {
-        art[key] = Math.min(1, a[key] * ((guided?.intensity ?? state.intensity) + crescendo) * (config[key] ?? 1))
+      const gain = (guided?.intensity ?? state.intensity) + crescendo
+      const cap = drive > 1 ? 1.45 : 1
+      art = { onset: a.onset, kickOnset: a.kickOnset, snareOnset: a.snareOnset, hatOnset: a.hatOnset, transition: a.transition, drive }
+      for (const key of ['bass', 'mid', 'high', 'level', 'beat', 'kick', 'snare', 'hat']) {
+        const band = key === 'kick' ? 'bass' : key === 'snare' ? 'mid' : key === 'hat' ? 'high' : key
+        art[key] = Math.min(cap, a[key] * gain * (config[band] ?? 1) * drive)
       }
+      for (const key of ['bassSlow', 'midSlow', 'highSlow', 'levelSlow', 'activity', 'transient', 'presence', 'dynamics', 'centroid']) art[key] = a[key]
       if (scheduled) {
         art.bass = Math.max(art.bass, scheduled[0] * .82)
         art.beat = Math.max(art.beat, scheduled[1] * .91)
@@ -426,8 +438,8 @@ export function mountArt(target, state, audio, onFrame) {
         art.high = Math.max(art.high, scheduled[3] * .78)
       }
       art.colorPulse = config.colorMode === 'Monochrome' ? 0 : palette.pulse
-      art.air = a.air
-      if (state.reduced) art.beat *= 0.2
+      art.air = Math.min(1, a.air * drive)
+      if (state.reduced) for (const key of ['beat', 'kick', 'snare']) art[key] *= 0.2
     }
 
     const home = !state.started
@@ -440,7 +452,7 @@ export function mountArt(target, state, audio, onFrame) {
     const pointer = state.stagePointer
     camera.x = mix(camera.x, state.dragX + (state.reduced ? 0 : state.pointerX * 0.14), ease)
     camera.y = mix(camera.y, state.dragY + (state.reduced ? 0 : state.pointerY * 0.13), ease)
-    camera.zoom = mix(camera.zoom, (guided ? 1 : state.zoom) * (1 + (state.auto && !state.reduced ? art.bass * 0.075 : 0)), ease)
+    camera.zoom = mix(camera.zoom, (guided ? 1 : state.zoom) * (1 + (state.auto && !state.reduced ? Math.min(0.12, art.bass * 0.075) : 0)), ease)
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
     ctx.fillStyle = config.trails && !home && !state.reduced ? 'rgba(0,0,0,0.39)' : '#000'
@@ -543,6 +555,7 @@ export function mountArt(target, state, audio, onFrame) {
       } else if (index === 1) {
         physics.dt = frozen ? 0 : Math.min(realDt, 0.033)
         physics.pointer = state.exhibition ? null : pointer
+        if (art.kickOnset && !physics.shock && !state.reduced && drive >= 0.55) physics.shock = { x: cx, y: cy, age: 0.18 }
         if (physics.shock) {
           physics.shock.age += physics.dt
           if (physics.shock.age >= 1) physics.shock = null
@@ -579,6 +592,7 @@ export function mountArt(target, state, audio, onFrame) {
   return {
     get painting() { return painting ??= new Painting() },
     colors: () => palette.output,
+    signal: () => art,
     colorName: () => palette.name,
     guidedCanvas: () => guidedPainting?.started ? guidedPainting.canvas : null,
     clearGuided: () => { releasePaint(guidedPainting); guidedPainting = undefined },

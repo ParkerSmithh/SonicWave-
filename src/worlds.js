@@ -25,13 +25,14 @@ export function tunnel(ctx, view, t, a, colors, s, quality) {
     const id = layer + index
     const perspective = 2.4 / (z + 1.5)
     const ripple = Math.exp(-((z - (1 - a.beat) * 28) ** 2) / 13) * a.beat
-    const r = size * perspective * (1 + a.bass * .32 + ripple * .26) * s.zoom
+    const r = size * perspective * (1 + a.bass * .6 + ripple * .7) * s.zoom
     const x = cx + (aimX + steerX + sin(id * .22) * width * .043) * (1 - perspective * .65)
     const y = cy + (aimY + steerY + cos(id * .21) * height * .035) * (1 - perspective * .65)
-    const spin = id * .12 + sin(id * .17 + t * .31) * (.25 + a.mid * .53) + t * .17
+    const spin = id * .12 + sin(id * .17 + t * .31) * (.2 + a.mid * 1.3) + t * .17
     const vertices = Array.from({ length: sides }, (_, i) => {
       const theta = i / sides * TAU + spin
-      const rr = r * (1 + sin(theta * 3 + id * .42) * (.045 + a.bass * .12))
+      // Treble adds a fine shimmer to the ring edges.
+      const rr = r * (1 + sin(theta * 3 + id * .42) * (.04 + a.bass * .18 + a.snare * .1) + sin(theta * 11 + t * 7 + id) * (a.high * .035 + a.hat * .02))
       return [x + cos(theta) * rr, y + sin(theta) * rr]
     })
     const alpha = Math.min(1, z / 2) * Math.max(0, 1 - z / (count + 3)) ** 1.45
@@ -84,8 +85,8 @@ export class Liquid {
       for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
         const x = i / width * 2 - 1
         const y = j / height * 2 - 1
-        const swell = sin(x * 2.6 + time) * (.47 + a.bass * .37)
-        const u = x + sin(y * 4.8 + swell * 2 - time) * (.29 + a.mid * .22) + sin(y * 2.7 + x * 2 - time * .7) * .11
+        const swell = sin(x * 2.6 + time) * (.4 + a.bass * .62)
+        const u = x + sin(y * 4.8 + swell * 2 - time) * (.25 + a.mid * .42) + sin(y * 2.7 + x * 2 - time * .7) * .11
         const v = y + sin(u * 5 + time * .8) * .35
         const fold = sin(v * (8 + a.high * 3) + sin(u * 7 - time) * 2.5 + swell * 2)
         const sheen = (.5 + .5 * sin(fold * 6.3 + u * 4.1)) ** 3
@@ -117,8 +118,8 @@ export class Liquid {
     const aspect = width / height
     const limit = Math.floor((520 + 1080 * s.density) * quality)
     const pointer = s.interaction && !s.exhibition ? s.stagePointer : null
-    const speed = dt * s.liquidFlow * (.09 + .17 * a.level)
-    const turbulence = 1 + a.mid * 2.2
+    const speed = dt * s.liquidFlow * (.07 + .32 * a.level)
+    const turbulence = 1 + a.mid * 3.4
     ctx.save()
     ctx.lineCap = 'round'
     for (let group = 0; group < 4; group++) {
@@ -141,13 +142,13 @@ export class Liquid {
           u += (px - py) * push
           v += (px + py) * push
         }
-        const ripple = sin((x + y) * 55 - t * 3) * a.high * .13
+        const ripple = sin((x + y) * 55 - t * 3) * (a.high * .2 + a.hat * .08)
         const smoothing = 1 - Math.exp(-dt * (3 + a.bass * 7))
         p.vx += (u + ripple - p.vx) * smoothing
         p.vy += (v - ripple - p.vy) * smoothing
         p.x = wrap(x + p.vx * speed / Math.max(.7, aspect), 1)
         p.y = wrap(y + p.vy * speed, 1)
-        const len = 28 + (i % 9) * 4.7 + a.bass * 29
+        const len = 24 + (i % 9) * 4.7 + a.bass * 48
         ctx.moveTo(x * width, y * height)
         ctx.quadraticCurveTo(x * width + p.vx * len * .47, y * height + p.vy * len * .42,
           x * width + p.vx * len + ripple * 8, y * height + p.vy * len)
@@ -176,8 +177,8 @@ export function landscape(ctx, view, t, a, colors, s, quality) {
     const bank = Math.abs(x + sin(z * .45) * .29)
     const mountain = Math.max(0, bank - .19) * (1.15 + .65 * sin(z * .63 + x * 4))
     const wave = a.beat * Math.exp(-((z - (1 - a.beat) * 7) ** 2) / .45)
-    return mountain * (.64 + a.bass * .62) + sin(x * 12 + z * 1.8) * (.048 + a.mid * .11)
-      + sin(x * 47 - z * 7) * a.high * .042 + wave * .31
+    return mountain * (.5 + a.bass * 1.0) + sin(x * 12 + z * 1.8 + a.mid * 2) * (.04 + a.mid * .2)
+      + sin(x * 47 - z * 7) * (a.high * .08 + a.hat * .03) + wave * .45
   }
   // Sky: shadow role overhead, secondary at the horizon, with a low highlight "sun" that tracks the palette.
   const sky = ctx.createLinearGradient(0, 0, 0, horizon + radius * .5)

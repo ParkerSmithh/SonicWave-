@@ -172,6 +172,8 @@ export class ColorEngine {
     this.centroid = mix(this.centroid, signal.centroid, response)
     // Time always advances, so colors keep evolving in silence; music only quickens it.
     this.clock += dt * speed * (calm ? .6 : 1) * (1 + this.energy * .6)
+    // A big change in the music nudges Auto toward its next palette; the output still eases over a second.
+    if (signal.transition && !calm) this.clock += STEP * 0.4
     this.phase = (this.phase + dt * speed * (calm ? 1.3 : 4.5)) % 360
     const accent = calm ? 0 : Math.min(.6, signal.beat * settings.beatColor)
     this.pulse = calm ? 0 : mix(this.pulse, accent, 1 - Math.exp(-dt * (accent > this.pulse ? 5 : 3)))

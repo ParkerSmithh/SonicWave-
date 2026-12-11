@@ -99,6 +99,39 @@ el('palette-strip').addEventListener('keydown', event => {
   setPalette(swatches[next].dataset.palette)
 })
 
+// Main-screen Reactivity control: how strongly the artwork answers the music.
+const reactivityKey = 'sonicwave.reactivity'
+try {
+  const saved = localStorage.getItem(reactivityKey)
+  if (['Subtle', 'Dynamic', 'Extreme'].includes(saved)) state.reactivity = saved
+} catch { /* Storage can be disabled. */ }
+const reactivityButtons = Array.from(document.querySelectorAll('[data-reactivity]'))
+function setReactivity(value) {
+  state.reactivity = value
+  try { localStorage.setItem(reactivityKey, value) } catch { /* Storage can be disabled. */ }
+  studio.sync()
+  syncReactivity()
+}
+let shownReactivity = ''
+function syncReactivity() {
+  if (shownReactivity === state.reactivity) return
+  shownReactivity = state.reactivity
+  for (const button of reactivityButtons) {
+    const on = button.dataset.reactivity === state.reactivity
+    button.setAttribute('aria-checked', String(on))
+    button.tabIndex = on ? 0 : -1
+  }
+}
+for (const button of reactivityButtons) button.addEventListener('click', () => setReactivity(button.dataset.reactivity))
+el('reactivity').addEventListener('keydown', event => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const index = (reactivityButtons.findIndex(b => b.dataset.reactivity === state.reactivity) + step + 3) % 3
+  reactivityButtons[index].focus()
+  setReactivity(reactivityButtons[index].dataset.reactivity)
+})
+
 let shownPalette = ''
 function syncPalette() {
   const active = state.colorMode === 'Palette' ? state.palette : ''
@@ -160,12 +193,7 @@ function setMode(index) {
   void specimen.offsetWidth
   specimen.classList.add('swap')
   modeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
-  // On narrow screens the tray scrolls; keep the active scene centred in view.
-  const tray = el('mode-picker')
-  if (tray.scrollWidth > tray.clientWidth) {
-    const active = modeButtons[index]
-    requestAnimationFrame(() => tray.scrollTo({ left: active.offsetLeft - (tray.clientWidth - active.offsetWidth) / 2, behavior: state.reduced ? 'auto' : 'smooth' }))
-  }
+  centerActiveScene()
   if (exhibition && !state.guided) {
     clearTimeout(titleTimeout)
     const title = el('exhibit-title')
@@ -175,6 +203,16 @@ function setMode(index) {
     title.hidden = false
     titleTimeout = setTimeout(() => { title.hidden = true }, 3300)
   }
+}
+
+// On narrow screens the scene tray scrolls; keep the active scene centred in view.
+function centerActiveScene() {
+  requestAnimationFrame(() => {
+    const tray = el('mode-picker')
+    if (tray.scrollWidth <= tray.clientWidth) return
+    const active = modeButtons[state.mode]
+    tray.scrollTo({ left: active.offsetLeft - (tray.clientWidth - active.offsetWidth) / 2, behavior: state.reduced ? 'auto' : 'smooth' })
+  })
 }
 
 function sync() {
@@ -210,6 +248,7 @@ function showLive(started) {
   if (!started) studio.setOpen(false)
   el('intro').hidden = started
   el('live').hidden = !started
+  if (started) centerActiveScene()
   wakeControls()
 }
 
@@ -362,6 +401,7 @@ function updateFrame(signal, frameMs) {
   if (!concealed) {
     liveColors()
     syncPalette()
+    syncReactivity()
   }
   if (now - lastUpdate < 55 || !state.started || concealed) return
   lastUpdate = now
@@ -369,7 +409,7 @@ function updateFrame(signal, frameMs) {
     el('audio-stats').textContent = [
       'Bass ' + signal.bass.toFixed(2), 'Mid ' + signal.mid.toFixed(2), 'High ' + signal.high.toFixed(2),
       'RMS ' + signal.rms.toFixed(3), 'Centroid ' + signal.centroid.toFixed(2),
-      'Beat ' + signal.beat.toFixed(2), Math.round(1000 / frameMs) + ' fps'
+      'Beat ' + signal.beat.toFixed(2), 'Kick ' + signal.kick.toFixed(2), 'Snare ' + signal.snare.toFixed(2), 'Activity ' + signal.activity.toFixed(2), Math.round(1000 / frameMs) + ' fps'
     ].join(' · ')
   }
   const levels = [signal.bass, signal.mid, signal.high]
@@ -504,6 +544,13 @@ async function capture(options = {}) {
 }
 
 function chooseFile() { el('file').click() }
+// Uploads must be MP3. Check the type and extension so dropped files get a clear message.
+function openFile(file) {
+  if (!file) return
+  const mp3 = file.type === 'audio/mpeg' || file.type === 'audio/mp3' || /\.mp3$/i.test(file.name)
+  if (!mp3) return announce('Please choose an MP3 file. ' + (file.name ? file.name + ' is not an MP3.' : ''))
+  select('file', file)
+}
 for (const [id, handler] of Object.entries({
   'intro-demo': () => select('library'), 'intro-mic': () => select('mic'), 'intro-upload': chooseFile,
   'source-library': () => { if (audio.mode !== 'library') select('library'); library.open(true) },
@@ -528,8 +575,7 @@ for (const [id, handler] of Object.entries({
 })) el(id).addEventListener('click', handler)
 
 el('file').addEventListener('change', event => {
-  const file = event.currentTarget.files[0]
-  if (file) select('file', file)
+  openFile(event.currentTarget.files[0])
   event.currentTarget.value = ''
 })
 el('seek').addEventListener('input', event => audio.seek(Number(event.currentTarget.value)))
@@ -664,8 +710,7 @@ window.addEventListener('drop', event => {
   event.preventDefault()
   depth = 0
   el('drop-zone').hidden = true
-  const file = event.dataTransfer.files[0]
-  if (file) select('file', file)
+  openFile(event.dataTransfer.files[0])
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { guided.pause(); art.pause() }
@@ -687,8 +732,11 @@ window.addEventListener('pagehide', event => {
 window.addEventListener('pageshow', event => { if (event.persisted) art.resume() })
 
 audio.onchange = sync
+if (import.meta.env?.DEV && new URLSearchParams(location.search).has('diagnostics')) {
+  import('./diagnostics.js').then(({ mountDiagnostics }) => mountDiagnostics({ audio, art }))
+}
 // Development-only handle for browser QA; Vite removes this branch from production builds.
-if (import.meta.env?.DEV) window.sonicwave = { audio, state }
+if (import.meta.env?.DEV) window.sonicwave = { audio, state, art }
 if (matchMedia('(max-width: 640px)').matches) el('audio-panel').open = false
 // The constellation is both the landing sculpture and the first live scene, so entering is seamless.
 setMode(10)

@@ -1,5 +1,5 @@
 import { patterns, patternGrid, cleanComposition } from './composer.js'
-import { measure, Envelope } from './features.js'
+import { measure, Envelope, silentFrame } from './features.js'
 import { LibraryPlayer, tracks, defaultTrack } from './library.js'
 
 const semitone = (note) => 440 * 2 ** ((note - 69) / 12)
@@ -93,8 +93,8 @@ export class AudioEngine {
       if (!Context) throw new Error('Web Audio is unavailable in this browser.')
       this.ctx = new Context()
       this.analyser = this.ctx.createAnalyser()
-      this.analyser.fftSize = 4096
-      this.analyser.smoothingTimeConstant = 0.52
+      this.analyser.fftSize = 2048
+      this.analyser.smoothingTimeConstant = 0.2
       this.analyser.minDecibels = -88
       this.analyser.maxDecibels = -12
       this.output = this.ctx.createGain()
@@ -103,10 +103,11 @@ export class AudioEngine {
       this.analyser.connect(this.output)
       this.micAnalyser = this.ctx.createAnalyser()
       this.micAnalyser.fftSize = this.analyser.fftSize
-      this.micAnalyser.smoothingTimeConstant = 0.52
+      this.micAnalyser.smoothingTimeConstant = 0.2
       this.micAnalyser.minDecibels = -88
       this.micAnalyser.maxDecibels = -12
-      this.spectrum = new Uint8Array(this.analyser.frequencyBinCount)
+      this.spectrum = new Float32Array(this.analyser.frequencyBinCount)
+      this.previousSpectrum = new Float32Array(this.analyser.frequencyBinCount).fill(-110)
       this.wave = new Float32Array(this.analyser.fftSize)
     }
     await this.ctx.resume()
@@ -125,7 +126,7 @@ export class AudioEngine {
       try {
         media = await this.ctx.decodeAudioData(await file.arrayBuffer())
       } catch {
-        throw new Error('This audio could not be decoded. Try an MP3, WAV, or browser-supported M4A file.')
+        throw new Error('This MP3 could not be played. Try another MP3 file.')
       }
     }
     if (request !== this.revision) {
@@ -307,15 +308,16 @@ export class AudioEngine {
 
   frame(time, sensitivity, dt) {
     const analyser = this.mode === 'mic' && !this.guidedActive ? this.micAnalyser : this.analyser
-    let raw = { rms: 0, peak: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
+    let raw = silentFrame
     if (analyser && (this.playing || this.guidedActive)) {
-      analyser.getByteFrequencyData(this.spectrum)
+      analyser.getFloatFrequencyData(this.spectrum)
       analyser.getFloatTimeDomainData(this.wave)
-      raw = measure(this.wave, this.spectrum, this.ctx.sampleRate)
+      raw = measure(this.wave, this.spectrum, this.ctx.sampleRate, this.previousSpectrum)
     } else {
       this.wave?.fill(0)
-      this.spectrum?.fill(0)
+      this.previousSpectrum?.fill(-110)
     }
+    this.raw = raw
     return this.envelope.step(raw, time, sensitivity, dt)
   }
 

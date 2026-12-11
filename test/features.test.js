@@ -1,51 +1,107 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { measure, Envelope } from '../src/features.js'
+import { measure, Envelope, silentFrame, SCALE } from '../src/features.js'
 
-test('silence has zero energy and centroid', () => {
-  assert.deepEqual(measure(new Float32Array(8), new Uint8Array(24), 1000), {
-    rms: 0, peak: 0, bass: 0, mid: 0, high: 0, centroid: 0
-  })
+const frame = (o = {}) => ({ ...silentFrame, ...o })
+const run = (envelope, seconds, make, start = 0) => {
+  const out = []
+  for (let i = 0; i < seconds * 60; i++) {
+    const t = start + i / 60
+    out.push({ ...envelope.step(make(t, i), t) })
+  }
+  return out
+}
+const mean = (rows, key) => rows.reduce((s, r) => s + r[key], 0) / rows.length
+
+test('silence stays at zero with no onsets', () => {
+  const envelope = new Envelope()
+  const rows = run(envelope, 3, () => silentFrame)
+  for (const key of ['bass', 'mid', 'high', 'level', 'kick', 'snare', 'hat', 'activity', 'presence']) assert.equal(rows.at(-1)[key], 0, key)
+  assert.ok(rows.every(r => !r.onset && !r.transition))
 })
 
-test('a spectral tone lands in the correct band and preserves its centroid', () => {
-  for (const [bin, band] of [[1, 'bass'], [9, 'mid'], [100, 'high']]) {
-    const spectrum = new Uint8Array(256)
-    spectrum[bin] = 220
-    const features = measure(Float32Array.of(-0.5, 0.5), spectrum, 48000)
-    assert.equal(features.rms, 0.5)
-    assert.equal(features.peak, 0.5)
-    assert.ok(features[band] > 0)
-    assert.ok(Math.abs(features.centroid - bin * 48000 / 512) < 0.001)
+test('measure places a tone in the right band and reports spectral flux', () => {
+  const sampleRate = 48000
+  for (const [hz, band] of [[90, 'bass'], [900, 'mid'], [7000, 'high']]) {
+    const spectrum = new Float32Array(1024).fill(-110)
+    const bin = Math.round(hz / (sampleRate / 2048))
+    spectrum[bin] = -12
+    const previous = new Float32Array(1024).fill(-110)
+    const raw = measure(Float32Array.of(-0.5, 0.5), spectrum, sampleRate, previous)
+    assert.equal(raw.rms, 0.5)
+    for (const other of ['bass', 'mid', 'high']) {
+      if (other === band) assert.ok(raw[other + 'Db'] > -15, band)
+      else assert.ok(raw[other + 'Db'] < -75, other + ' should stay quiet for a ' + band + ' tone')
+    }
+    assert.ok(raw[band + 'Flux'] > 0, 'a new tone is a spectral rise')
+    assert.ok(Math.abs(raw.centroid - bin * sampleRate / 2048) < 1)
+    assert.equal(previous[bin], -12, 'previous spectrum is updated in place')
   }
 })
 
-test('transients trigger once within the refractory window', () => {
-  const envelope = new Envelope()
-  const base = { rms: 0, peak: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
-  assert.equal(envelope.step(base, 0).onset, false)
-  assert.equal(envelope.step({ ...base, rms: 0.3, bass: 0.6 }, 0.1).onset, true)
-  envelope.step(base, 0.15)
-  assert.equal(envelope.step({ ...base, rms: 0.3, bass: 0.6 }, 0.18).onset, false)
+test('quiet and loud music stay different after the engine adapts (no flattening)', () => {
+  const sustained = db => () => frame({ bassDb: db, midDb: db - 4, highDb: db - 14, rms: 10 ** ((db + 2) / 20) })
+  const quiet = run(new Envelope(), 12, sustained(-45)).slice(-120)
+  const loud = run(new Envelope(), 12, sustained(-18)).slice(-120)
+  assert.ok(mean(loud, 'bass') - mean(quiet, 'bass') > 0.35, `bass loud ${mean(loud, 'bass').toFixed(2)} quiet ${mean(quiet, 'bass').toFixed(2)}`)
+  assert.ok(mean(loud, 'level') - mean(quiet, 'level') > 0.35)
+  assert.ok(mean(quiet, 'bass') > 0.05, 'quiet music is still visible')
 })
 
-test('quiet sustained audio is lifted and spectral color decays in silence', () => {
+test('kick pulses fire kick onsets at the pulse rate, with impulses that decay between hits', () => {
   const envelope = new Envelope()
-  const quiet = { rms: 0.008, bass: 0.02, mid: 0.005, high: 0.008, centroid: 5000 }
-  for (let i = 0; i < 180; i++) envelope.step(quiet, i / 60)
-  assert.ok(envelope.value.bass > 0.06)
-  assert.ok(envelope.value.centroid > 0.7)
-  const silence = { rms: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
-  for (let i = 180; i < 300; i++) envelope.step(silence, i / 60)
-  assert.ok(envelope.value.centroid < 0.01)
+  const rows = run(envelope, 10, t => {
+    const x = t % 0.5
+    const hit = x < 0.12
+    return frame({ bassDb: hit ? -16 : -55, bassFlux: x < 1 / 60 ? 15 : 0.2, rms: hit ? 0.3 : 0.004 })
+  })
+  const kicks = rows.slice(120).filter(r => r.kickOnset).length
+  assert.ok(kicks >= 14 && kicks <= 16, 'expected about 16 kicks in 8 s, got ' + kicks)
+  const between = rows.filter((r, i) => i > 120 && (i / 60) % 0.5 > 0.4)
+  assert.ok(Math.max(...between.map(r => r.kick)) < 0.6, 'kick impulse decays before the next hit')
+  assert.ok(Math.max(...rows.map(r => r.bass)) - Math.min(...rows.slice(120).map(r => r.bass)) > 0.5, 'bass swings with each pulse')
+  assert.equal(rows.filter(r => r.hatOnset).length, 0, 'kicks do not register as hats')
 })
 
-test('a treble onset can register on a quiet signal without inflating bass', () => {
+test('treble bursts drive hats, not kicks', () => {
+  let burst = -1
+  const rows = run(new Envelope(), 6, t => {
+    const index = Math.floor(t / 0.125)
+    const first = index !== burst
+    burst = index
+    return frame({ highDb: t % 0.125 < 0.03 ? -30 : -60, highFlux: first ? 25 : 0.1, bassDb: -90, rms: 0.05 })
+  })
+  const hats = rows.filter(r => r.hatOnset).length
+  assert.ok(hats >= 44 && hats <= 48, 'expected about 48 hats in 6 s, got ' + hats)
+  assert.equal(rows.filter(r => r.kickOnset).length, 0)
+  assert.ok(mean(rows.slice(60), 'high') > mean(rows.slice(60), 'bass') + 0.2)
+})
+
+test('rhythmic music raises activity far above sustained sound', () => {
+  const rhythmic = run(new Envelope(), 8, t => {
+    const x = t % 0.25
+    return frame({ bassDb: x < 0.06 ? -18 : -50, bassFlux: x < 1 / 60 ? 14 : 0.2, midDb: -30, rms: 0.1 })
+  })
+  const sustained = run(new Envelope(), 8, () => frame({ bassDb: -25, midDb: -28, rms: 0.1 }))
+  assert.ok(rhythmic.at(-1).activity > 0.35, 'activity ' + rhythmic.at(-1).activity)
+  assert.ok(sustained.at(-1).activity < 0.05)
+})
+
+test('a crescendo reads as rising dynamics, and a big change in balance is a transition', () => {
   const envelope = new Envelope()
-  const silence = { rms: 0, peak: 0, bass: 0, mid: 0, high: 0, centroid: 0 }
-  envelope.step(silence, 0)
-  const signal = envelope.step({ ...silence, rms: .009, peak: .025, high: .095, centroid: 5700 }, 0.3)
-  assert.equal(signal.onset, true)
-  assert.equal(signal.bass, 0)
-  assert.ok(signal.air > 0.15)
+  const swell = run(envelope, 6, t => frame({ bassDb: -50 + t * 5, midDb: -50 + t * 5, rms: 10 ** ((-45 + t * 6) / 20) }))
+  assert.ok(swell.at(-1).dynamics > 0.05, 'level leads its slow average while rising')
+  const calm = run(new Envelope(), 30, t => frame(t < 15 ? { midDb: -40, rms: 0.02 } : { bassDb: -16, highDb: -30, midDb: -20, rms: 0.3 }))
+  const transitions = calm.filter(r => r.transition).length
+  assert.ok(transitions >= 1 && transitions <= 2, 'transitions ' + transitions)
+})
+
+test('sensitivity scales the response and the scale ranges are ordered', () => {
+  const sustained = () => frame({ bassDb: -35, rms: 0.03 })
+  const low = run(new Envelope(), 4, sustained).at(-1)
+  const highEnvelope = new Envelope()
+  let high
+  for (let i = 0; i < 240; i++) high = highEnvelope.step(sustained(), i / 60, 2)
+  assert.ok(high.bass > low.bass * 1.4)
+  for (const [lo, hi] of Object.values(SCALE)) assert.ok(lo < hi)
 })

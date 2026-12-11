@@ -50,12 +50,12 @@ export const ranges = {
   density: [0.15, 1], glowStrength: [0, 1.5], complexity: [0.2, 1],
   force: [0.1, 2], symmetry: [1, 12, 1], fractalSymmetry: [2, 12, 1], rotation: [-1, 1], zoomDepth: [0.5, 2], cameraMotion: [0, 2]
 }
-const options = { colorMode: colorModes, transitionStyle: transitionStyles, palette: ['Auto', ...Object.keys(palettes)], quality: ['Auto', 'High', 'Low'], sculpture: ['Neural', 'Crystal', 'Fluid'] }
+const options = { colorMode: colorModes, transitionStyle: transitionStyles, palette: ['Auto', ...Object.keys(palettes)], quality: ['Auto', 'High', 'Low'], reactivity: ['Subtle', 'Dynamic', 'Extreme'], sculpture: ['Neural', 'Crystal', 'Fluid'] }
 export const defaults = {
   colorMode: 'Palette', colorSpeed: 1, colorSaturation: 1, colorBrightness: 1, colorVariety: 1, beatColor: .8, monoColor: '#7bedff', reducedFlashing: false,
   transitionStyle: 'Automatic', transitionDuration: 1.55, transitionIntensity: .85,
   travel: 1, freeFlight: false, liquidFlow: 1, flyover: false, echoes: false, echoDuration: 2.5, echoIntensity: 0.45,
-  palette: 'Auto', quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
+  palette: 'Auto', reactivity: 'Dynamic', quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
   auto: true, trails: false, bass: 1, mid: 1, high: 1, density: 1, glowStrength: 0.9, complexity: 0.75,
   interaction: true, force: 1, symmetry: 1, fractalSymmetry: 8, rotation: 0.35, zoomDepth: 1, cameraMotion: 1,
   sculpt: false, sculpture: 'Neural'

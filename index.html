@@ -7,7 +7,7 @@
   <meta name="description" content="SONICWAVE. Where Sound Takes Shape. An audio-first digital art installation by Parker Smith.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23050508'/%3E%3Cpath d='M2 12h3l2-5 3 10 3-14 3 17 3-8h3' fill='none' stroke='%236cf5ff' stroke-width='1.5'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/styles.css">
-  <title>SONICWAVE — Where Sound Takes Shape</title>
+  <title>SONICWAVE</title>
 </head>
 <body>
   <section id="startup" aria-live="polite">
@@ -44,9 +44,10 @@
       <div class="source-actions">
         <button id="intro-demo" class="source primary"><span data-icon="play"></span>Explore Demo<span data-icon="arrow" class="arrow"></span></button>
         <button id="intro-mic" class="source"><span data-icon="mic"></span>Use Microphone</button>
-        <button id="intro-upload" class="source"><span data-icon="upload"></span>Upload Audio</button>
+        <button id="intro-upload" class="source" aria-describedby="upload-note"><span data-icon="upload"></span>Upload Audio<small class="format-badge">MP3</small></button>
       </div>
       <p class="headphones"><span data-icon="headphones"></span>Best experienced with sound</p>
+      <p class="upload-note" id="upload-note">Uploaded audio must be an MP3 file.</p>
     </section>
     <figure class="hero-label chrome" id="hero-label" aria-live="off">
       <span class="hero-label-index">No. 11</span>
@@ -63,7 +64,7 @@
           <summary><span class="signal-dot" aria-hidden="true"></span><span>Audio</span><output id="audio-summary" class="audio-summary"></output><span class="chevron" data-icon="chevron"></span></summary>
           <div class="panel-content">
             <div class="source-tabs" aria-label="Audio source">
-              <button id="source-library">Library</button><button id="source-mic">Mic</button><button id="source-file">File</button>
+              <button id="source-library">Library</button><button id="source-mic">Mic</button><button id="source-file" data-tip="Upload an MP3 file">File</button>
             </div>
             <div class="track">
               <button id="play" class="transport" aria-label="Pause" data-tip="Play / pause · Space"></button>
@@ -87,6 +88,14 @@
             <span class="meters" aria-hidden="true" data-tip="Audio response · low, mid, high"><i><b></b></i><i><b></b></i><i><b></b></i></span>
           </div>
           <div id="palette-strip" class="palette-strip" role="radiogroup" aria-label="Color palette"></div>
+          <div class="reactivity">
+            <span class="color-title" id="reactivity-label">Reactivity</span>
+            <div class="segments" id="reactivity" role="radiogroup" aria-labelledby="reactivity-label">
+              <button type="button" role="radio" data-reactivity="Subtle" data-tip="Calm, restrained movement">Subtle</button>
+              <button type="button" role="radio" data-reactivity="Dynamic" data-tip="Strong, balanced reactions">Dynamic</button>
+              <button type="button" role="radio" data-reactivity="Extreme" data-tip="Dramatic movement, within comfort limits">Extreme</button>
+            </div>
+          </div>
         </section>
       </div>
     </section>
@@ -277,16 +286,15 @@
       </div>
     </dialog>
     <footer class="foot chrome">
-      <span>PARKER SMITH <span class="foot-divider">/</span> DIGITAL &amp; HYBRID MEDIA</span>
       <span id="status-line"><i></i><output id="status">AWAITING SIGNAL</output></span>
     </footer>
     <p id="error" class="notice" role="status" hidden></p>
-    <div id="drop-zone" aria-hidden="true" hidden><span data-icon="upload"></span> Drop audio to listen and see</div>
+    <div id="drop-zone" aria-hidden="true" hidden><span data-icon="upload"></span> Drop an MP3 to listen and see</div>
     <button id="restore" class="quiet restore" hidden>Show controls <kbd>H</kbd></button>
     <button id="exit-exhibit" class="quiet restore" hidden>Exit exhibition <kbd>Esc</kbd></button>
     <button id="stop-mic" class="quiet stop-mic" hidden><i></i> Stop microphone</button>
     <div id="exhibit-title" class="exhibit-title" hidden></div>
-    <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+    <input id="file" type="file" accept=".mp3,audio/mpeg" hidden>
   </main>
   <script>
     if (location.protocol === 'file:') {

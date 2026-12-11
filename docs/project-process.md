@@ -141,3 +141,40 @@ Seven new unit tests use a stand-in AudioContext to check the schedule. They cov
 | Spectrum | 0.65 | −20 to −22 dB | 0.1–4.1 | 44–60% |
 
 The Digital Chaos and Ethereal Bloom rows were remeasured after I lowered and raised their levels, respectively. No track clipped. In the live interface, all ten tracks drove the analyser. During each crossfade exactly two players existed, and one existed afterward. The page used one AudioContext throughout. Next, previous, pause and resume at the same position, shuffle, repeat, seeking and advancing to the next track all worked. The suggested scene and palette changed only when I clicked them. All eleven scenes ran with library audio. A paused Sound Painting kept its ink across a track change: 2 of 2,560 sampled pixels changed. Switching to the microphone stopped the library and left no player running. An uploaded WAV played, and returning to the library worked. On a 390 px phone the library opens as a bottom sheet and the page does not scroll sideways.
+
+## SonicWave 3.5 audio reactivity
+
+Uploaded songs barely changed the artwork, and they all looked alike. Before changing anything, I generated eight test MP3s with contrasting characteristics: bass pulses, sustained mid tones, treble bursts, an electronic beat, a quiet ambient pad, a slow crescendo, a rock pattern and recorded synthesized speech. I then measured what the scenes actually received from each one.
+
+The signal path was correct. An uploaded file feeds the shared analyser before the volume control, the microphone uses its own analyser, and nothing substitutes synthesized data. The causes were in the analysis and the mapping:
+
+1. **Automatic gain normalization flattened everything.** Each band was divided by a baseline that caught up with the input in about 0.4 seconds, so sustained sound settled near 0.6 whether it was loud or quiet. The quiet ambient pad, about 30 dB down, read 0.45 in the bass against 0.67 for loud tracks. The crescendo's bass hardly moved (0.59 ± 0.03).
+2. **The byte spectrum clipped.** Values above −12 dB were pinned at the top of the 0–255 range, so variation in loud mastered music was lost.
+3. **Idle motion dominated.** The scenes moved at a fixed speed whatever the music, and silence already produced half the motion of quiet music.
+4. **One detector served every range.** Treble bursts at 8 per second registered as 4.
+
+My first reading of the measurements also suggested that beats were being missed. That turned out to be a flaw in my own measurement script, which sampled every 50 ms and missed one-frame onset flags. With per-frame counting, the old detector did catch kicks at the right rate, so I left kick timing as it was and focused on the problems listed above.
+
+The new engine (`src/features.js`) reads the analyser's full-range dB spectrum. It measures band energy on a fixed, calibrated scale and keeps only a gentle long-term loudness compensation, which applies to bands that have sound. It detects onsets in each band with spectral flux, an adaptive threshold and cooldowns, and leaves onset frames out of the noise statistics. It produces fast and slow envelopes, rhythmic activity, loudness dynamics, presence and a transition signal. In the renderer, a Reactivity preset scales the effects. Once music is present, the animation speed follows the music's loudness and rhythmic density. Each scene maps the bands to its own geometry: bass to scale, mids to shape and motion, treble to fine detail, and kicks and snares to shockwaves, fragmentation and ripples.
+
+### SonicWave 3.5 verification
+
+Measured on The Organism with each test file (mean ± standard deviation; motion is the average pixel change between frames):
+
+| Source | Bass before → after | Mid before → after | Onsets/s before → after | Motion before → after |
+| --- | --- | --- | --- | --- |
+| Silence | 0 → 0 | 0 → 0 | 0 → 0 | 6.2 → 5.6 |
+| Quiet ambient | 0.45 → 0.21 | 0.39 → 0.31 | 0 → 0 | 11.0 → 6.1 |
+| Bass pulses | 0.67 ± 0.12 → 0.73 ± 0.17 | 0.22 → 0.05 | 2 → 4.1 | 22.3 → 23.4 |
+| Mid tones | 0.02 → 0 | 0.56 → 0.83 | 0 → 0.2 | 9.2 → 8.9 |
+| Treble bursts | 0.02 → 0 | 0.54 → 0.19 | 4 → 8.1 | 20.9 → 29.4 |
+| Electronic | 0.67 → 0.82 | 0.49 → 0.20 | 2.7 → 6.4 | 32.2 → 36.3 |
+| Crescendo | 0.59 ± 0.03 → 0.45 ± 0.10 | 0.63 ± 0.03 → 0.71 ± 0.12 | 0 → 1 | 13.5 → 22.3 |
+| Rock | 0.68 → 0.76 | 0.63 → 0.68 | 2 → 3.2 | 25.0 → 41.6 |
+| Speech | 0.52 ± 0.30 → 0.33 ± 0.22 | 0.52 ± 0.30 → 0.45 ± 0.31 | 1.9 → 3.8 | 20.9 → 25.5 |
+
+Each band now responds mainly to its own part of the spectrum, quiet music stays calm, and the motion range between quiet and loud music grew from about 3× to about 7×. Across all eleven scenes, loud electronic music now produces 2 to 15 times the motion of silence. The Reactivity presets scale The Organism's motion from 24 (Subtle) to 42 (Dynamic) to 66 (Extreme).
+
+New tests cover the feature engine and the scene mappings, 44 tests in total. The engine tests check that loud and quiet music stay apart, that kicks are detected at their real rate and decay between hits, that treble drives hats rather than kicks, that rhythm raises activity, and that transitions and sensitivity behave as expected. The scene-mapping tests render the scenes into a recording canvas. They show that bass changes the scale of every major form, that bass, mids and treble each reshape every scene, that bass and treble produce different shapes, and that hits trigger visible events. The full browser review passed on the production build, as did Guided Exhibition, Studio, upload, the microphone and a one-minute stability run. At 1080p on High quality with Extreme reactivity, the 95th-percentile frame time was 4.3 ms.
+
+Echo Chamber exposed a mix problem: it was so quiet that it barely moved the artwork once loudness was measured honestly. I raised its level and its plucks rather than lifting quiet sound for every track.

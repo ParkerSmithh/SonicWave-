@@ -143,9 +143,9 @@ export class Painting {
           ctx.lineWidth = filament === 2 ? 0.65 + a.high : width * (filament === 1 ? 0.72 : 0.22)
           ctx.stroke()
         }
-        if (config.particles && (a.onset || a.high > 0.04)) {
+        if (config.particles && (a.onset || a.hatOnset || a.high > 0.04)) {
           ctx.fillStyle = ink(colors[2], 0.2 + a.high * 0.65)
-          for (let n = 0; n < (a.onset ? 12 : 2 + a.high * 6); n++) {
+          for (let n = 0; n < (a.onset ? 12 : a.hatOnset ? 8 : 2 + a.high * 6); n++) {
             const direction = phase + n * 2.399963 + t
             const distance = (4 + n * 3.7) * (1 + a.beat * 2.8)
             const sx = xx + cos(direction) * distance
@@ -178,14 +178,14 @@ export function fractal(ctx, cx, cy, radius, t, a, colors, config, quality) {
   const slice = TAU / symmetry
   const depth = Math.round(4 + config.complexity * 7 * quality)
   const zoom = config.zoomDepth
-  const rotation = t * config.rotation * (0.19 + a.mid * 0.28)
+  const rotation = t * config.rotation * (0.15 + a.mid * 0.6)
   ctx.save()
   ctx.translate(cx, cy)
   ctx.rotate(rotation)
   for (let layer = depth - 1; layer >= 0; layer--) {
     const phase = layer / depth
-    const r = radius * 1.17 * (1 + a.bass * 0.28) * Math.exp(-phase * 3 / zoom)
-    const twist = sin(t * 0.33 + phase * 6) * (0.25 + a.mid * 0.2) + a.beat * (1 - phase) * 0.4
+    const r = radius * 1.17 * (1 + a.bass * 0.42 + a.kick * 0.1) * Math.exp(-phase * 3 / zoom)
+    const twist = sin(t * 0.33 + phase * 6) * (0.2 + a.mid * 0.45) + a.beat * (1 - phase) * 0.5
     for (let strand = 0; strand < 3 + config.complexity * 4; strand++) {
       const hue = colors[(layer + strand) % 4]
       ctx.beginPath()
@@ -194,7 +194,7 @@ export function fractal(ctx, cx, cy, radius, t, a, colors, config, quality) {
         const fold = Math.abs((f % 1) * 2 - 1)
         const theta = f * slice + twist + strand * 0.012
         const petal = sin(fold * Math.PI * 0.8 + phase * 2)
-        const teeth = sin(fold * Math.PI * 10 + t * 1.4) * (0.017 + a.high * 0.042)
+        const teeth = sin(fold * Math.PI * (10 + a.high * 8) + t * 1.4) * (0.014 + a.high * 0.07)
         const rr = r * (0.74 + petal * (0.25 + strand * 0.036) + teeth + strand * 0.032)
         if (i) ctx.lineTo(cos(theta) * rr, sin(theta) * rr)
         else ctx.moveTo(cos(theta) * rr, sin(theta) * rr)

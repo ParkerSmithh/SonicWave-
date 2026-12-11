@@ -1,7 +1,7 @@
 import { colorModes, transitionStyles, defaults, ranges, presets, palettes, scenes, cleanSettings, readPresets } from './studio-settings.js'
 
 const labels = {
-  colorMode: 'Color mode', colorSpeed: 'Color change speed', colorSaturation: 'Saturation',
+  reactivity: 'Reactivity', colorMode: 'Color mode', colorSpeed: 'Color change speed', colorSaturation: 'Saturation',
   colorBrightness: 'Brightness', colorVariety: 'Color variety', beatColor: 'Beat color response',
   monoColor: 'Monochrome color', reducedFlashing: 'Reduced flashing',
   transitionStyle: 'Transition style', transitionDuration: 'Transition duration', transitionIntensity: 'Transition response',
@@ -47,6 +47,7 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
     [left, 'travel'], [left, 'freeFlight'], [left, 'liquidFlow'], [left, 'flyover'], [left, 'rotation'], [left, 'zoomDepth'], [left, 'interaction'], [left, 'force'],
     [document.querySelector('#transition-fields'), 'transitionStyle', transitionStyles],
     ...['transitionDuration', 'transitionIntensity'].map(key => [document.querySelector('#transition-fields'), key]),
+    [right, 'reactivity', ['Subtle', 'Dynamic', 'Extreme']],
     [right, 'quality', ['Auto', 'High', 'Low']],
     ...['sensitivity', 'intensity', 'bass', 'mid', 'high', 'complexity', 'density', 'glowStrength', 'auto', 'cameraMotion', 'echoes', 'echoDuration', 'echoIntensity'].map(key => [right, key])
   ]

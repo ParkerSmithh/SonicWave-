@@ -1,4 +1,4 @@
-# SONICWAVE 3.4
+# SONICWAVE 3.5
 
 **Where Sound Takes Shape.**
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Use headphones, then choose **Explore Demo** (which starts the Sound Library), **Use Microphone**, or **Upload Audio**. Microphone access requires localhost or HTTPS and starts when you choose it. Stop it through the square button in the Audio panel or the visible microphone control when the interface is hidden. The microphone is analyzed locally with no speaker playback. Uploads decode locally in memory. MP3 and WAV are widely decodable. M4A support depends on the browser and codec.
+Open the localhost URL printed by Vite. Use headphones, then choose **Explore Demo** (which starts the Sound Library), **Use Microphone**, or **Upload Audio**. Microphone access requires localhost or HTTPS and starts when you choose it. Stop it through the square button in the Audio panel or the visible microphone control when the interface is hidden. The microphone is analyzed locally with no speaker playback. Uploads must be MP3 files and decode locally in memory. Other formats are turned away with a message.
 
 Opening either HTML file directly from Explorer uses `file://`, where browsers restrict JavaScript modules. Serve the complete `dist/` directory over HTTP for the packaged build, or use the Vite commands above.
 
@@ -39,6 +39,21 @@ SonicWave includes ten original soundscapes, so no upload is needed. Choose **So
 Each track runs about three to four minutes with its own arrangement and sections. The library panel has play/pause, previous and next, a seekable progress bar, shuffle, repeat and volume. Changing tracks crossfades over about a second and a half. When a track ends, the next one starts, or the same one repeats if Repeat is on. Previous restarts the current track if it has played for more than four seconds.
 
 Any track works with any scene. Under the current track, **Pairs with** suggests a scene and a palette. Nothing changes unless you click them, so your palette choice and scene are never overridden. Sound Painting keeps its ink when you change tracks.
+
+## How the artwork listens
+
+SonicWave analyzes the music it plays, whether it comes from an uploaded MP3, the Sound Library, the Composer or the microphone. It measures each part of the sound separately and gives each part its own job:
+
+- **Bass** (30–250 Hz) drives the large forms. Structures swell, terrain rises and the tunnel opens. Each kick drum sends a pulse: Particle Universe releases a shockwave and The Organism deforms.
+- **Mids** (250 Hz–3 kHz) shape movement and geometry. Voices, guitars and synthesizers twist, fold and bend the forms.
+- **Treble** (3–16 kHz) adds fine detail: sparks, ripples, finer fractal edges and shimmer on the tunnel rings.
+- **Hits** are detected separately in each range, so kicks, snares and cymbals trigger different effects.
+- **Pace** follows the music. Quiet, sparse music slows the artwork down, and loud, rhythmic music speeds it up. With no audio, the idle animation continues and the colors keep changing.
+- **Big changes** in a song, such as a drop or a shift from quiet to loud, move the Auto palette on more quickly.
+
+Loudness is kept as it is, so a quiet song looks calm and a loud one looks dramatic. Two songs with different instruments, tempo or dynamics produce visibly different artwork.
+
+**Reactivity**, under the palette swatches, sets how strongly the artwork responds. Choose Subtle, Dynamic (the default) or Extreme. Extreme is still limited so it does not flash or zoom uncomfortably. The choice takes effect immediately and is remembered in this browser. Studio also lists Reactivity, next to the detailed **Audio sensitivity** slider. **Settings → Audio diagnostics** shows the live readings, including kick, snare and rhythmic activity.
 
 ## Make artwork
 

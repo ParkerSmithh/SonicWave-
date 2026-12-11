@@ -513,7 +513,7 @@ function echoChamber(s, t0, t1) {
     const busy = level(t, [[0, 0.22], [50, 0.38], [120, 0.48], [160, 0.25], [end, 0.1]])
     if (rand(i, 1) < busy && t < end - 8) {
       const n = notes[Math.floor(rand(i, 2) * notes.length)] - (rand(i, 3) < 0.25 ? 12 : 0)
-      s.note({ t: t + (rand(i, 4) < 0.3 ? beat / 2 : 0), f: mtof(n), dur: 0.3, type: 'triangle', gain: 0.075, a: 0.002, r: 0.28, echo: 0.95, verb: 0.35, pan: i % 2 ? 0.6 : -0.6 })
+      s.note({ t: t + (rand(i, 4) < 0.3 ? beat / 2 : 0), f: mtof(n), dur: 0.3, type: 'triangle', gain: 0.12, a: 0.002, r: 0.28, echo: 0.95, verb: 0.35, pan: i % 2 ? 0.6 : -0.6 })
     }
     if (i % 8 === 0) s.note({ t, f: 58, glide: 46, glideTime: 0.6, dur: 1.4, gain: 0.3, a: 0.01, r: 1.3, verb: 0.35 })
     if (i % 8 === 4 && t > 60 && t < 160) s.note({ t, f: 58, glide: 50, dur: 0.6, gain: 0.12, a: 0.01, r: 0.6, verb: 0.5 })
@@ -633,7 +633,7 @@ export const tracks = [
   { name: 'Digital Chaos', mood: 'Glitch · 140 BPM', description: 'Stuttering percussion, pitch-dropping blips and sudden dropouts.', scene: 3, palette: 'Monochrome', duration: 180, level: 0.42, space: room(1.6, 0.25, 60 / 140 * 0.5, 0.4, 3600), render: digitalChaos, art: 'glitch' },
   { name: 'Ethereal Bloom', mood: 'Music box · Warm', description: 'Bell-like melodies unfold over soft triangle harmonies.', scene: 4, palette: 'Opal', duration: 70 * 8 * 60 / 84 / 2, level: 0.7, space: room(4.5, 0.5, 60 / 84, 0.28, 2200), render: etherealBloom, art: 'petals' },
   { name: 'Solar Storm', mood: 'Cinematic · Builds', description: 'Risers and accelerating toms break into massive impacts.', scene: 9, palette: 'Solar Flare', duration: 80 * 16 * sixteenth(90), level: 0.46, space: room(4, 0.45, 60 / 90 * 0.5, 0.25, 2000), render: solarStorm, art: 'sun' },
-  { name: 'Echo Chamber', mood: 'Minimal · Spacious', description: 'Single notes multiply in long delays and wide reverb.', scene: 2, palette: 'Ultraviolet', duration: 198, level: 0.62, space: room(7, 0.6, 60 / 66 * 0.75, 0.62, 2400), render: echoChamber, art: 'rings' },
+  { name: 'Echo Chamber', mood: 'Minimal · Spacious', description: 'Single notes multiply in long delays and wide reverb.', scene: 2, palette: 'Ultraviolet', duration: 198, level: 0.7, space: room(7, 0.6, 60 / 66 * 0.75, 0.62, 2400), render: echoChamber, art: 'rings' },
   { name: 'Infinite Motion', mood: 'Motorik · 118 BPM', description: 'A driving sequencer climbs through three keys without stopping.', scene: 7, palette: 'Ember', duration: 96 * 16 * sixteenth(118), level: 0.5, space: room(2.8, 0.3, 60 / 118 * 0.75, 0.3), render: infiniteMotion, art: 'chevrons' },
   { name: 'Spectrum', mood: 'Suite · Five movements', description: 'Dawn, Pulse, Storm, Glass and Horizon in one evolving piece.', scene: 5, palette: 'Spectrum', duration: 240, level: 0.55, space: room(4, 0.45, 0.5, 0.3), render: spectrum, art: 'arcs' }
 ]
