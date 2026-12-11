@@ -143,9 +143,9 @@ export class Painting {
           ctx.lineWidth = filament === 2 ? 0.65 + a.high : width * (filament === 1 ? 0.72 : 0.22)
           ctx.stroke()
         }
-        if (config.particles && (a.onset || a.hatOnset || a.high > 0.04)) {
+        if (config.particles && (a.major || a.hatHit || a.high > 0.08)) {
           ctx.fillStyle = ink(colors[2], 0.2 + a.high * 0.65)
-          for (let n = 0; n < (a.onset ? 12 : a.hatOnset ? 8 : 2 + a.high * 6); n++) {
+          for (let n = 0; n < (a.major ? 12 : a.hatHit ? 8 : 2 + a.high * 6); n++) {
             const direction = phase + n * 2.399963 + t
             const distance = (4 + n * 3.7) * (1 + a.beat * 2.8)
             const sx = xx + cos(direction) * distance
@@ -173,6 +173,7 @@ export class Painting {
   }
 }
 
+const fractalTone = [0, 0, 0]
 export function fractal(ctx, cx, cy, radius, t, a, colors, config, quality) {
   const symmetry = config.fractalSymmetry
   const slice = TAU / symmetry
@@ -187,7 +188,7 @@ export function fractal(ctx, cx, cy, radius, t, a, colors, config, quality) {
     const r = radius * 1.17 * (1 + a.bass * 0.42 + a.kick * 0.1) * Math.exp(-phase * 3 / zoom)
     const twist = sin(t * 0.33 + phase * 6) * (0.2 + a.mid * 0.45) + a.beat * (1 - phase) * 0.5
     for (let strand = 0; strand < 3 + config.complexity * 4; strand++) {
-      const hue = colors[(layer + strand) % 4]
+      const hue = tone(fractalTone, colors[(layer + strand) % 4], colors[(layer + strand + 1) % 4], Math.min(1, (a.midSlow ?? 0) * 0.6))
       ctx.beginPath()
       for (let i = 0; i <= symmetry * 22; i++) {
         const f = i / 22
@@ -221,7 +222,7 @@ export function fractal(ctx, cx, cy, radius, t, a, colors, config, quality) {
       ctx.quadraticCurveTo(r, -r * slice * 0.34, r * 0.74, 0)
       ctx.fillStyle = ink(colors[layer % 4], 0.045 + a.mid * 0.1)
       ctx.fill()
-      ctx.strokeStyle = ink(colors[2], 0.28 + a.high * 0.45)
+      ctx.strokeStyle = ink(colors[2], 0.26 + a.high * 0.4 + (a.glow ?? 0) * 0.12)
       ctx.lineWidth = 0.8
       ctx.stroke()
       ctx.fillStyle = ink(colors[2], 0.55)

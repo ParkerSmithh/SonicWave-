@@ -123,7 +123,7 @@ export class Constellation {
   update(a, dt, reduced) {
     if (!dt) return
     this.cooldown -= dt
-    if (a.onset && this.cooldown <= 0) {
+    if (a.major && this.cooldown <= 0) {
       this.kick((.14 + a.bass * .3 + a.beat * .12) * (reduced ? .3 : 1))
       this.cooldown = .45
     }

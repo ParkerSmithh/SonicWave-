@@ -112,6 +112,10 @@ export class ColorEngine {
   high = 0
   centroid = 0
   pulse = 0
+  wave = 0
+  blend = 0
+  shimmer = 0
+  base = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
   name = sequence[0].name
   lastDt = 1 / 60
   monoName = ''
@@ -165,18 +169,25 @@ export class ColorEngine {
     const calm = settings.reducedFlashing || settings.reduced
     const speed = settings.colorSpeed ?? 1
     const response = 1 - Math.exp(-dt * (calm ? .95 : 1.9) * speed)
-    this.energy = mix(this.energy, signal.level, response)
+    // Musical energy (slow) sets saturation; the fast level is only a fallback for older callers.
+    this.energy = mix(this.energy, signal.energy ?? signal.level, response)
     this.bass = mix(this.bass, signal.bass, response)
     this.mid = mix(this.mid, signal.mid, response)
     this.high = mix(this.high, signal.high, response)
     this.centroid = mix(this.centroid, signal.centroid, response)
     // Time always advances, so colors keep evolving in silence; music only quickens it.
-    this.clock += dt * speed * (calm ? .6 : 1) * (1 + this.energy * .6)
+    // The energy state decides how quickly Auto travels: calm music drifts, peaks move on sooner.
+    this.clock += dt * speed * (calm ? .6 : 1) * (1 + (signal.intensity ?? this.energy) * .8)
     // A big change in the music nudges Auto toward its next palette; the output still eases over a second.
     if (signal.transition && !calm) this.clock += STEP * 0.4
     this.phase = (this.phase + dt * speed * (calm ? 1.3 : 4.5)) % 360
     const accent = calm ? 0 : Math.min(.6, signal.beat * settings.beatColor)
     this.pulse = calm ? 0 : mix(this.pulse, accent, 1 - Math.exp(-dt * (accent > this.pulse ? 5 : 3)))
+    // A major bass hit sends a warm color wave that fades over about half a second.
+    if (signal.kickHit && !calm) this.wave = Math.min(1, this.wave + (signal.kick ?? 0.6) * settings.beatColor)
+    this.wave *= Math.exp(-dt * 2.2)
+    this.blend = mix(this.blend, signal.midSlow ?? this.mid, 1 - Math.exp(-dt * 1.5))
+    this.shimmer = mix(this.shimmer, Math.max(signal.highSlow ?? 0, (signal.hat ?? 0) * .8), 1 - Math.exp(-dt * 6))
 
     const legacy = mode === 'Audio Reactive' || mode === 'Smooth Spectrum' || mode === 'Mood Adaptive'
     if (legacy) this.legacy(mode, settings, scene)
@@ -211,6 +222,35 @@ export class ColorEngine {
       if (auto || spectrum) {
         // Slow wander inside the current palette so even a long dwell keeps moving.
         out[2] = turn(out[2] + Math.sin(this.clock * .13 + role * 2.1) * 9 * variety)
+      }
+    }
+    // Audio color, second pass, so roles can lean toward one another.
+    const base = this.base
+    for (let role = 0; role < 4; role++) for (let c = 0; c < 3; c++) base[role][c] = goal[role][c]
+    const wave = this.wave * variety
+    // A fixed palette's warm accent comes from its own warmest color.
+    let warmest = 0
+    if (!living && !monochrome) {
+      let best = 999
+      for (let role = 0; role < 3; role++) {
+        const gap = Math.abs(((base[role][2] - 25 + 540) % 360) - 180)
+        if (gap < best) { best = gap; warmest = role }
+      }
+    }
+    for (let role = 0; role < 4; role++) {
+      const out = goal[role]
+      if (!monochrome) {
+        // Mids blend the key light toward the secondary color, shifting the main gradients.
+        if (role === 0) blendRole(out, out, base[1], this.blend * .3 * variety)
+        // Bass color wave: living palettes swing toward magenta-red; fixed palettes lean on their warmest color.
+        if (wave > .01 && (role === 0 || role === 3)) {
+          if (living) out[2] = hueMix(out[2], 350, wave * .4)
+          else if (role === 0 && warmest !== 0) blendRole(out, out, base[warmest], wave * .45)
+          out[1] *= 1 + wave * .2
+          out[0] += wave * .04
+        }
+        // Treble shimmers the highlight.
+        if (role === 2) out[0] += this.shimmer * .05
       }
 
       // Audio shaping. Living palettes may bend hue; fixed palettes only change light and chroma.

@@ -1,13 +1,13 @@
 import { colorModes, transitionStyles, defaults, ranges, presets, palettes, scenes, cleanSettings, readPresets } from './studio-settings.js'
 
 const labels = {
-  reactivity: 'Reactivity', colorMode: 'Color mode', colorSpeed: 'Color change speed', colorSaturation: 'Saturation',
+  reactivity: 'Reactivity', effects: 'Effects intensity', audioCamera: 'Audio camera motion', colorMode: 'Color mode', colorSpeed: 'Color change speed', colorSaturation: 'Saturation',
   colorBrightness: 'Brightness', colorVariety: 'Color variety', beatColor: 'Beat color response',
   monoColor: 'Monochrome color', reducedFlashing: 'Reduced flashing',
   transitionStyle: 'Transition style', transitionDuration: 'Transition duration', transitionIntensity: 'Transition response',
   travel: 'Travel speed', freeFlight: 'Free flight', liquidFlow: 'Flow intensity', flyover: 'Cinematic flyover',
   echoes: 'Visual Echoes', echoDuration: 'Echo duration', echoIntensity: 'Echo intensity',
-  intensity: 'Visual intensity', sensitivity: 'Audio sensitivity', bass: 'Bass influence', mid: 'Mid influence',
+  intensity: 'Visual intensity', sensitivity: 'Sensitivity', bass: 'Bass influence', mid: 'Mid influence',
   high: 'High influence', density: 'Particle density', glowStrength: 'Glow strength', complexity: 'Scene complexity',
   force: 'Interaction strength', symmetry: 'Symmetry', fractalSymmetry: 'Symmetry', rotation: 'Rotation speed', zoomDepth: 'Zoom depth',
   cameraMotion: 'View motion', sculpt: 'Sculpt mode', interaction: 'Pointer interaction'
@@ -48,6 +48,8 @@ export function setupStudio({ state, art, announce, capture, resetVisuals, showL
     [document.querySelector('#transition-fields'), 'transitionStyle', transitionStyles],
     ...['transitionDuration', 'transitionIntensity'].map(key => [document.querySelector('#transition-fields'), key]),
     [right, 'reactivity', ['Subtle', 'Dynamic', 'Extreme']],
+    [right, 'effects'],
+    [right, 'audioCamera'],
     [right, 'quality', ['Auto', 'High', 'Low']],
     ...['sensitivity', 'intensity', 'bass', 'mid', 'high', 'complexity', 'density', 'glowStrength', 'auto', 'cameraMotion', 'echoes', 'echoDuration', 'echoIntensity'].map(key => [right, key])
   ]

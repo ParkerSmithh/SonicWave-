@@ -3,6 +3,7 @@ import { SceneTransition } from './transitions.js'
 import { tunnel, Liquid, landscape, Echoes } from './worlds.js'
 import { ColorEngine } from './colors.js'
 import { Constellation } from './constellation.js'
+import { Effects, sceneProfiles } from './effects.js'
 import { defaults } from './studio-settings.js'
 import { Painting, fractal, sculpture, makeLayer, ink, tone } from './studio-art.js'
 
@@ -59,7 +60,8 @@ function organism(ctx, project, radius, t, a, colors, config, quality) {
     const light = Math.max(0, sin(j * .11 + t * .24))
     const phase = 0.5 + 0.5 * sin(j * 0.09 + t * 0.45)
     const thread = (accent ? bright : primary).map((channel, k) => Math.round(mix(channel, dark[k], phase * (accent ? 0.17 : 0.50))))
-    ctx.strokeStyle = ink(thread, 0.15 + phase * .11 + light * .11 + a.level * .15)
+    const travelling = a.lightWave ? a.lightWave * Math.exp(-((j / rings.length - a.waveFront) ** 2) / 0.006) * 0.45 : 0
+    ctx.strokeStyle = ink(thread, 0.15 + phase * .11 + light * .11 + a.level * .12 + (a.glow ?? 0) * .08 + travelling)
     ctx.lineWidth = accent ? 0.89 : 0.59
     path(ctx, strand, true)
     ctx.stroke()
@@ -91,7 +93,7 @@ function universe(ctx, project, radius, t, a, colors, config, quality, physics) 
   const damping = Math.exp(-dt * 5.4)
   for (let group = 0; group < 4; group++) {
     // Each spiral arm drifts toward the next role on its own slow clock, so clusters trade colors.
-    const cluster = tone(clusterTones[group], colors[group], colors[(group + 1) % 4], (0.5 - 0.5 * cos(t * 0.09 + group * 1.7)) * 0.7)
+    const cluster = tone(clusterTones[group], colors[group], colors[(group + 1) % 4], Math.min(1, (0.5 - 0.5 * cos(t * 0.09 + group * 1.7)) * 0.7 + (a.midSlow ?? 0) * 0.3))
     ctx.fillStyle = ink(cluster, [0.67, 0.55, 0.82, 0.43][group])
     ctx.beginPath()
     for (let i = group; i < limit; i += 4) {
@@ -195,7 +197,7 @@ function flow(ctx, project, radius, t, a, colors, config, quality) {
     path(ctx, edges[0].concat(edges[1].slice().reverse()), true)
     const wash = ctx.createLinearGradient(edges[0][0][0], 0, edges[0].at(-1)[0] + 0.001, 0)
     wash.addColorStop(0, ink(colors[3], 0))
-    wash.addColorStop(0.34, ink(head, 0.045 + a.level * 0.10))
+    wash.addColorStop(0.34, ink(head, 0.04 + a.level * 0.08 + (a.glow ?? 0) * 0.08))
     wash.addColorStop(0.7, ink(tail, 0.07 + a.high * 0.12))
     wash.addColorStop(1, ink(colors[2], 0))
     ctx.fillStyle = wash
@@ -243,9 +245,9 @@ function chaos(ctx, project, radius, t, a, colors, config, quality) {
       ctx.moveTo(vertices[from][0], vertices[from][1])
       ctx.lineTo(vertices[to][0], vertices[to][1])
     }
-    const tint = .18 + .52 * u * w
+    const tint = Math.min(1, .18 + .52 * u * w + (a.midSlow ?? 0) * .3)
     for (let c = 0; c < 3; c++) facet[c] = Math.round(mix(colors[band][c], colors[(band + 1) % 4][c], tint))
-    ctx.strokeStyle = ink(facet, .21 + grain * .46 + response * .22)
+    ctx.strokeStyle = ink(facet, .2 + grain * .44 + response * .2 + (a.glow ?? 0) * .14)
     ctx.lineWidth = 0.55 + grain * 0.63
     ctx.stroke()
   }
@@ -274,7 +276,7 @@ function bloom(ctx, project, radius, t, a, colors, config, quality, bloomAge) {
           points.push(project(cos(theta) * r, sin(theta) * r, z))
         }
         path(ctx, points)
-        ctx.strokeStyle = ink(petalColor, (vein % 5 === 0 ? 0.58 : 0.21) + a.level * 0.13)
+        ctx.strokeStyle = ink(petalColor, (vein % 5 === 0 ? 0.56 : 0.2) + a.level * 0.1 + (a.glow ?? 0) * 0.1 + (a.lightWave ?? 0) * 0.18)
         ctx.lineWidth = vein % 5 === 0 ? 0.85 : 0.48
         ctx.stroke()
         if (config.particles && vein % 3 === 0) {
@@ -334,7 +336,7 @@ function halo(ctx, project, radius, t, a, colors, presence, reduced) {
 const renderers = [organism, universe, flow, chaos, bloom]
 export const sceneRenderers = { organism, universe, flow, chaos, bloom }
 // Reactivity presets scale how strongly audio drives each effect.
-export const reactivity = { Subtle: 0.55, Dynamic: 1, Extreme: 1.6 }
+export const reactivity = { Subtle: 0.5, Dynamic: 1, Extreme: 1.45 }
 const clampRange = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
 export function mountArt(target, state, audio, onFrame) {
@@ -353,6 +355,7 @@ export function mountArt(target, state, audio, onFrame) {
   let liquid
   const echoes = new Echoes()
   const constellation = new Constellation()
+  const effects = new Effects()
   const physics = { offsets: new Float32Array(3200 * 4), shock: null, pointer: null, dt: 0 }
   let art = {}
   let quality = 1
@@ -401,15 +404,18 @@ export function mountArt(target, state, audio, onFrame) {
     }
     const frozen = guided ? guided.paused : state.frozen && state.started && !state.exhibition
     // Once music is present it sets the pace: ambient slows the art, dense rhythm speeds it up.
-    const drive = reactivity[guided ? 'Dynamic' : state.reactivity] ?? 1
-    const tempo = clampRange(0.32 + a.levelSlow * 0.6 + a.activity * 1.05, 0.3, drive > 1 ? 1.9 : 1.6)
+    // Effects Intensity: how dramatic an accepted reaction looks (preset x Studio slider).
+    // Sensitivity, applied inside the audio engine, decides what counts as a reaction at all.
+    const drive = (reactivity[guided ? 'Dynamic' : state.reactivity] ?? 1) * (guided ? 1 : state.effects ?? 1)
+    const tempo = clampRange(0.35 + a.levelSlow * 0.45 + a.activity * 0.6 + a.intensity * 0.2, 0.3, drive > 1 ? 1.6 : 1.4)
     const pace = 1 + a.presence * (tempo - 1) * Math.min(1, drive)
     if (!frozen) frameTime += realDt * (state.reduced ? 0.26 : 1) * (0.63 + (guided?.intensity ?? state.intensity) * 0.37) * pace
-    if (!frozen) bloomAge = a.onset && !state.reduced ? 0 : bloomAge + realDt
+    if (!frozen) bloomAge = a.major && !state.reduced ? 0 : bloomAge + realDt
     if (previousMode !== state.mode) {
       transition.start(canvas, previousMode, state.mode, state)
       physics.offsets.fill(0)
       physics.shock = null
+      effects.reset()
       previousMode = state.mode
     }
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -425,12 +431,18 @@ export function mountArt(target, state, audio, onFrame) {
     if (!frozen || !('level' in art)) {
       const gain = (guided?.intensity ?? state.intensity) + crescendo
       const cap = drive > 1 ? 1.45 : 1
-      art = { onset: a.onset, kickOnset: a.kickOnset, snareOnset: a.snareOnset, hatOnset: a.hatOnset, transition: a.transition, drive }
+      art = {
+        onset: a.onset, kickOnset: a.kickOnset, snareOnset: a.snareOnset, hatOnset: a.hatOnset, transition: a.transition, drive,
+        kickHit: a.kickHit, snareHit: a.snareHit, hatHit: a.hatHit, major: a.major, energyState: a.energyState
+      }
       for (const key of ['bass', 'mid', 'high', 'level', 'beat', 'kick', 'snare', 'hat']) {
         const band = key === 'kick' ? 'bass' : key === 'snare' ? 'mid' : key === 'hat' ? 'high' : key
         art[key] = Math.min(cap, a[key] * gain * (config[band] ?? 1) * drive)
       }
-      for (const key of ['bassSlow', 'midSlow', 'highSlow', 'levelSlow', 'activity', 'transient', 'presence', 'dynamics', 'centroid']) art[key] = a[key]
+      for (const key of ['bassSlow', 'midSlow', 'highSlow', 'levelSlow', 'activity', 'transient', 'presence', 'dynamics', 'centroid', 'glow', 'atmosphere', 'energy', 'intensity', 'stateLevel']) art[key] = a[key]
+      // A light wave travels through the sculpture after a major bass hit.
+      art.lightWave = (1 - effects.waveFront) * effects.waveStrength * Math.min(1.4, drive)
+      art.waveFront = effects.waveFront
       if (scheduled) {
         art.bass = Math.max(art.bass, scheduled[0] * .82)
         art.beat = Math.max(art.beat, scheduled[1] * .91)
@@ -450,41 +462,53 @@ export function mountArt(target, state, audio, onFrame) {
     const radius = (guided?.scale ?? 1) * Math.min(width * mix(wide ? 0.247 : 0.37, 0.35, layout), height * mix(wide ? 0.395 : 0.25, 0.37, layout))
     const ease = 1 - Math.exp(-realDt * 5)
     const pointer = state.stagePointer
+    const view = { width, height, cx, cy, radius }
+    const profile = sceneProfiles[state.mode] ?? sceneProfiles[0]
+    const step = frozen ? 0 : realDt * (state.reduced ? .23 : 1)
+    effects.update(home ? 0 : step, art, view, profile, drive, state.reduced)
+    // Audio camera: slow bass push-in, a tiny eased impulse on major kicks, perspective shifts on transitions.
+    const audioCamera = (config.audioCamera ?? true) && !state.reduced && !home && profile.camera > 0
+    const cam = effects.updateCamera(frozen ? 0 : realDt, art, drive, audioCamera)
     camera.x = mix(camera.x, state.dragX + (state.reduced ? 0 : state.pointerX * 0.14), ease)
     camera.y = mix(camera.y, state.dragY + (state.reduced ? 0 : state.pointerY * 0.13), ease)
-    camera.zoom = mix(camera.zoom, (guided ? 1 : state.zoom) * (1 + (state.auto && !state.reduced ? Math.min(0.12, art.bass * 0.075) : 0)), ease)
+    camera.zoom = mix(camera.zoom, (guided ? 1 : state.zoom) * (1 + (cam.push + cam.impulse) * profile.camera), ease)
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
-    ctx.fillStyle = config.trails && !home && !state.reduced ? 'rgba(0,0,0,0.39)' : '#000'
+    const persistence = home || state.reduced ? 0 : effects.persistence(art, profile, config.trails)
+    ctx.fillStyle = persistence ? 'rgba(0,0,0,' + (1 - persistence).toFixed(3) + ')' : '#000'
     ctx.fillRect(0, 0, width, height)
-
-    const glow = config.glowStrength * (state.reducedFlashing ? .75 : 1)
+    // Light accumulates when frames persist, so atmosphere is scaled down to match.
+    const glow = config.glowStrength * (state.reducedFlashing ? .75 : 1) * (1 - persistence * 0.8)
     if (config.glow && glow > 0) {
       // Atmospheric lighting: two slow pools of colored light drift behind the work,
       // then the key-light field sits directly behind the subject.
-      const drift = frameTime * 0.045
+      // Mids slowly turn the direction of the light; bass and loudness brighten it.
+      const drift = frameTime * 0.045 + art.midSlow * 1.3
+      const pulse = art.atmosphere * 0.07 * Math.min(1.4, drive)
       const pools = [
-        [cx + cos(drift) * width * 0.28, cy - height * 0.22 + sin(drift * 1.3) * height * 0.08, Math.max(width, height) * 0.55, tuned[1], 0.075],
-        [cx - cos(drift * 0.8) * width * 0.32, cy + height * 0.3, Math.max(width, height) * 0.6, tuned[3], 0.12]
+        [cx + cos(drift) * width * 0.28, cy - height * 0.22 + sin(drift * 1.3) * height * 0.08, Math.max(width, height) * 0.55, tuned[1], 0.06 + pulse],
+        [cx - cos(drift * 0.8) * width * 0.32, cy + height * 0.3, Math.max(width, height) * 0.6, tuned[3], 0.1 + pulse]
       ]
       for (const [x, y, r, color, strength] of pools) {
         const pool = ctx.createRadialGradient(x, y, 0, x, y, r)
-        pool.addColorStop(0, ink(color, (strength + art.level * 0.05) * glow))
+        pool.addColorStop(0, ink(color, strength * glow))
         pool.addColorStop(1, ink(color, 0))
         ctx.fillStyle = pool
         ctx.fillRect(Math.max(0, x - r), Math.max(0, y - r), r * 2, r * 2)
       }
       const field = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 1.8)
-      field.addColorStop(0, ink(tuned[3], (0.15 + art.level * 0.12) * glow))
-      field.addColorStop(0.48, ink(tuned[0], (0.12 + art.level * 0.08) * glow))
+      field.addColorStop(0, ink(tuned[3], (0.12 + art.glow * 0.22 * Math.min(1.4, drive)) * glow))
+      field.addColorStop(0.48, ink(tuned[0], (0.1 + art.glow * 0.14 * Math.min(1.4, drive)) * glow))
       field.addColorStop(1, ink(tuned[3], 0))
       ctx.fillStyle = field
       ctx.fillRect(cx - radius * 1.8, cy - radius * 1.8, radius * 3.6, radius * 3.6)
+      if (!home) effects.drawBackground(ctx, view, art, tuned, profile, drive)
     }
     if (config.particles) {
       const sky = guided?.chapter === 0 ? .18 + guided.progress * .36 : 1
       for (let group = 0; group < 3; group++) {
-        ctx.fillStyle = ink(tuned[group], (0.16 + group * .075 + art.high * .12 + (group === 2 ? art.air * .16 : 0)) * sky)
+        // Distant sparkle: treble brightens the far field slowly; hat hits add a brief glint.
+        ctx.fillStyle = ink(tuned[group], (0.15 + group * .07 + art.highSlow * .16 + (group === 2 ? art.hat * .22 : 0)) * sky)
         ctx.beginPath()
         for (let i = group; i < 620 * detail * config.density; i += 3) {
           const [u, v, w, size, grain] = particles[i]
@@ -496,15 +520,18 @@ export function mountArt(target, state, audio, onFrame) {
       }
     }
 
-    const view = { width, height, cx, cy, radius }
     const cueOrbit = cue && !state.reduced && cue.camera === 'Orbit'
     const cueX = cueOrbit ? Math.sin(cueAge * TAU) * 1.15 : 0
     const cueY = cueOrbit ? Math.cos(cueAge * TAU) * .32 : 0
-    const world = cue ? { ...config, zoom: guided ? 1 : state.zoom, auto: cue.camera !== 'Still', dragX: cueX, dragY: cueY,
-      cameraMotion: guided?.motion ?? state.cameraMotion, freeFlight: cue.camera !== 'Still', flyover: cue.camera !== 'Still', travel: cue.camera === 'Still' ? 0 : config.travel } : state
-    const step = frozen ? 0 : realDt * (state.reduced ? .23 : 1)
+    // Glow brightens with the music at medium speed; crescendos widen the camera's own drift.
+    const glowStrength = Math.min(1.9, config.glowStrength * (0.65 + art.glow * 0.75 * Math.min(1.4, drive)))
+    const motion = (guided?.motion ?? state.cameraMotion) * (audioCamera ? 0.75 + art.intensity * 0.6 : 1)
+    const base = cue ? { ...config, zoom: guided ? 1 : state.zoom, auto: cue.camera !== 'Still', dragX: cueX, dragY: cueY,
+      freeFlight: cue.camera !== 'Still', flyover: cue.camera !== 'Still', travel: cue.camera === 'Still' ? 0 : config.travel } : state
+    const world = { ...base, glowStrength, cameraMotion: motion, zoom: (base.zoom ?? 1) * (1 + (cam.push + cam.impulse) * profile.camera), dragX: (base.dragX ?? 0) + cam.yaw * profile.camera, dragY: (base.dragY ?? 0) + cam.pitch * profile.camera }
+    const sceneConfig = { ...config, glowStrength }
     function drawScene(index) {
-      ctx.globalCompositeOperation = config.glow && config.glowStrength > 0 ? 'lighter' : 'source-over'
+      ctx.globalCompositeOperation = config.glow && glowStrength > 0 ? 'lighter' : 'source-over'
       if (index === 7) return tunnel(ctx, view, frameTime, art, tuned, world, detail)
       if (index === 8) return (liquid ??= new Liquid()).draw(ctx, view, frameTime, art, tuned, world, detail, step)
       if (index === 9) return landscape(ctx, view, frameTime, art, tuned, world, detail)
@@ -526,20 +553,20 @@ export function mountArt(target, state, audio, onFrame) {
         return
       }
       if (index === 6) {
-        fractal(ctx, cx, cy, radius * camera.zoom, frameTime, art, tuned, config, detail)
+        fractal(ctx, cx, cy, radius * camera.zoom, frameTime, art, tuned, sceneConfig, detail)
         return
       }
       const auto = world.auto && !state.reduced ? frameTime * world.cameraMotion : 0
-      const yaw = (cue ? cueX : camera.x) + (index === 0 ? -0.48 + sin(auto * 0.29) * 0.45 : index === 1 ? -0.38 + auto * 0.12
+      const yaw = (cue ? cueX : camera.x) + cam.yaw * profile.camera + (index === 0 ? -0.48 + sin(auto * 0.29) * 0.45 : index === 1 ? -0.38 + auto * 0.12
         : index === 10 ? -0.3 + (state.reduced ? 0 : frameTime * 0.09) : sin(auto * 0.2) * 0.24)
-      const pitch = (cue ? cueY : camera.y) + ([0.35, 0.86, -0.12, 0.26, -0.24][index] ?? 0.16) + sin(auto * 0.19) * 0.11
+      const pitch = (cue ? cueY : camera.y) + cam.pitch * profile.camera + ([0.35, 0.86, -0.12, 0.26, -0.24][index] ?? 0.16) + sin(auto * 0.19) * 0.11
       const roll = [-0.37, -0.31, -0.22, 0.25, 0][index] ?? -0.06
       const cosY = cos(yaw), sinY = sin(yaw), cosP = cos(pitch), sinP = sin(pitch)
       const cosR = cos(roll), sinR = sin(roll)
       const distance = radius * 4.4
-      const jitter = state.auto && !state.reduced ? art.beat * 2.5 : 0
-      const dx = sin(frameTime * 41) * jitter
-      const dy = cos(frameTime * 37) * jitter
+      // No beat shake: the audio camera moves smoothly instead.
+      const dx = 0
+      const dy = 0
       const project = (x, y, z) => {
         const tx = x * cosY + z * sinY
         const tz = -x * sinY + z * cosY
@@ -548,25 +575,29 @@ export function mountArt(target, state, audio, onFrame) {
         const scale = distance / (distance - depth) * camera.zoom
         return [cx + dx + (tx * cosR - ty * sinR) * scale, cy + dy + (tx * sinR + ty * cosR) * scale, depth / radius]
       }
-      if (index === 10) return constellation.draw(ctx, project, radius * 0.86, frameTime, art, tuned, config, detail, step, state.reduced, view)
+      if (index === 10) return constellation.draw(ctx, project, radius * 0.86, frameTime, art, tuned, sceneConfig, detail, step, state.reduced, view)
       if (index === 0 && layout < 0.995) halo(ctx, project, radius, frameTime, art, tuned, 1 - layout, state.reduced)
       if (index === 0 && config.sculpt && !home) {
         sculpture(ctx, project, radius, frameTime, art, tuned, state, detail)
       } else if (index === 1) {
         physics.dt = frozen ? 0 : Math.min(realDt, 0.033)
         physics.pointer = state.exhibition ? null : pointer
-        if (art.kickOnset && !physics.shock && !state.reduced && drive >= 0.55) physics.shock = { x: cx, y: cy, age: 0.18 }
+        if (art.kickHit && !physics.shock && !state.reduced) physics.shock = { x: cx, y: cy, age: 0.18 }
         if (physics.shock) {
           physics.shock.age += physics.dt
           if (physics.shock.age >= 1) physics.shock = null
         }
-        universe(ctx, project, radius, frameTime, art, tuned, config, detail, physics)
+        universe(ctx, project, radius, frameTime, art, tuned, sceneConfig, detail, physics)
       } else {
         const sceneDetail = index === 0 ? detail : detail * (0.68 + config.complexity * 0.42)
-        renderers[index](ctx, project, radius, frameTime, art, tuned, config, sceneDetail, bloomAge)
+        renderers[index](ctx, project, radius, frameTime, art, tuned, sceneConfig, sceneDetail, bloomAge)
       }
     }
     drawScene(state.mode)
+    if (!home && config.particles) {
+      ctx.globalCompositeOperation = config.glow ? 'lighter' : 'source-over'
+      effects.drawParticles(ctx, tuned)
+    }
     if (!home) echoes.draw(ctx, view, art, tuned, config, step)
     ctx.globalCompositeOperation = 'source-over'
     transition.draw(ctx, view, delta / 1000, art, tuned, state, detail)

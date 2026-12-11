@@ -96,12 +96,13 @@ test('a crescendo reads as rising dynamics, and a big change in balance is a tra
   assert.ok(transitions >= 1 && transitions <= 2, 'transitions ' + transitions)
 })
 
-test('sensitivity scales the response and the scale ranges are ordered', () => {
-  const sustained = () => frame({ bassDb: -35, rms: 0.03 })
-  const low = run(new Envelope(), 4, sustained).at(-1)
-  const highEnvelope = new Envelope()
-  let high
-  for (let i = 0; i < 240; i++) high = highEnvelope.step(sustained(), i / 60, 2)
-  assert.ok(high.bass > low.bass * 1.4)
+test('sensitivity decides what counts as sound; it does not inflate loud sound', () => {
+  const steady = db => () => frame({ bassDb: db, rms: 10 ** ((db + 10) / 20) })
+  const settle = (db, sensitivity) => { const e = new Envelope(); let v; for (let i = 0; i < 300; i++) v = e.step(steady(db)(), i / 60, sensitivity); return v }
+  // A sound 5 dB under the default floor (past the soft knee) is silent at sensitivity 1 and audible at 2.
+  assert.equal(settle(-59, 1).bass, 0)
+  assert.ok(settle(-56, 2).bass > 0.03)
+  // Loud sound barely changes with sensitivity: Effects Intensity, not Sensitivity, sets drama.
+  assert.ok(Math.abs(settle(-18, 2).bass - settle(-18, 1).bass) < 0.12)
   for (const [lo, hi] of Object.values(SCALE)) assert.ok(lo < hi)
 })

@@ -409,7 +409,7 @@ function updateFrame(signal, frameMs) {
     el('audio-stats').textContent = [
       'Bass ' + signal.bass.toFixed(2), 'Mid ' + signal.mid.toFixed(2), 'High ' + signal.high.toFixed(2),
       'RMS ' + signal.rms.toFixed(3), 'Centroid ' + signal.centroid.toFixed(2),
-      'Beat ' + signal.beat.toFixed(2), 'Kick ' + signal.kick.toFixed(2), 'Snare ' + signal.snare.toFixed(2), 'Activity ' + signal.activity.toFixed(2), Math.round(1000 / frameMs) + ' fps'
+      'Beat ' + signal.beat.toFixed(2), 'Kick ' + signal.kick.toFixed(2), 'Snare ' + signal.snare.toFixed(2), 'Activity ' + signal.activity.toFixed(2), 'State ' + signal.energyState, Math.round(1000 / frameMs) + ' fps'
     ].join(' · ')
   }
   const levels = [signal.bass, signal.mid, signal.high]
@@ -582,7 +582,7 @@ el('seek').addEventListener('input', event => audio.seek(Number(event.currentTar
 el('volume').addEventListener('input', event => audio.setVolume(Number(event.currentTarget.value)))
 el('loop').addEventListener('change', event => audio.setLoop(event.currentTarget.checked))
 el('reduced').checked = state.reduced
-for (const name of ['palette', 'quality', 'particles', 'glow', 'auto', 'trails', 'reduced', 'intensity', 'sensitivity']) {
+for (const name of ['palette', 'quality', 'particles', 'glow', 'auto', 'audioCamera', 'trails', 'reduced', 'intensity', 'sensitivity']) {
   el(name).addEventListener('input', ({ currentTarget: control }) => {
     if (name === 'palette') return setPalette(control.value)
     state[name] = control.type === 'checkbox' ? control.checked : control.type === 'range' ? +control.value : control.value

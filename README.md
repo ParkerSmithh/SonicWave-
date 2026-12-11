@@ -1,4 +1,4 @@
-# SONICWAVE 3.5
+# SONICWAVE 3.6
 
 **Where Sound Takes Shape.**
 
@@ -42,18 +42,30 @@ Any track works with any scene. Under the current track, **Pairs with** suggests
 
 ## How the artwork listens
 
-SonicWave analyzes the music it plays, whether it comes from an uploaded MP3, the Sound Library, the Composer or the microphone. It measures each part of the sound separately and gives each part its own job:
+SonicWave analyzes the music it plays, whether it comes from an uploaded MP3, the Sound Library, the Composer or the microphone. It reacts in many ways, but only when the music calls for it.
 
-- **Bass** (30–250 Hz) drives the large forms. Structures swell, terrain rises and the tunnel opens. Each kick drum sends a pulse: Particle Universe releases a shockwave and The Organism deforms.
-- **Mids** (250 Hz–3 kHz) shape movement and geometry. Voices, guitars and synthesizers twist, fold and bend the forms.
-- **Treble** (3–16 kHz) adds fine detail: sparks, ripples, finer fractal edges and shimmer on the tunnel rings.
-- **Hits** are detected separately in each range, so kicks, snares and cymbals trigger different effects.
-- **Pace** follows the music. Quiet, sparse music slows the artwork down, and loud, rhythmic music speeds it up. With no audio, the idle animation continues and the colors keep changing.
-- **Big changes** in a song, such as a drop or a shift from quiet to loud, move the Auto palette on more quickly.
+- **Bass** (30–250 Hz) drives the large forms and the broad light. Structures swell, terrain rises and the tunnel opens.
+- **Mids** (250 Hz–3 kHz) shape movement and blend the main colors. Voices, guitars and synthesizers twist and fold the forms, and slowly turn the direction of the atmospheric light.
+- **Treble** (3–16 kHz) adds fine detail, bright highlights and distant sparkle.
+- **Hits** are graded by strength. Only strong hits in music with real energy count as *major*, and only those trigger the big effects:
+  - a major kick sends out a particle ring, a soft color wave behind the artwork, a light wave through the form and a tiny eased camera push;
+  - a major snare sends out a short burst;
+  - a strong cymbal sends out sparks.
 
-Loudness is kept as it is, so a quiet song looks calm and a loud one looks dramatic. Two songs with different instruments, tempo or dynamics produce visibly different artwork.
+  Each kind of major hit has its own minimum spacing.
+- **Colors follow the music.** Bass hits warm the palette: Auto leans toward magenta and red, and a fixed palette leans on its own warmest color without leaving the palette. Mids blend the main gradient, treble brightens the highlights, and the music's energy sets saturation. Quiet passages stay soft. Big changes in a song move the Auto palette on, and with no music the colors keep drifting slowly.
+- **Energy states.** The music is read as Quiet, Calm, Building, Energetic or Peak. Each state has a minimum dwell time so the artwork does not flicker between them. The state sets how fast Auto colors travel, how far the camera drifts, and how many drifting particles appear during a build.
+- **Several speeds at once.** Sparks react instantly, shapes and glow react over a fraction of a second, and the background, haze, palette and camera move over seconds. One bass hit becomes a ripple first, then brighter glow, then a slow shift in the light.
+- **Trails** depend on the music: slow music leaves long flowing trails and busy music short, sharp ones. Each scene uses its own combination of these effects.
 
-**Reactivity**, under the palette swatches, sets how strongly the artwork responds. Choose Subtle, Dynamic (the default) or Extreme. Extreme is still limited so it does not flash or zoom uncomfortably. The choice takes effect immediately and is remembered in this browser. Studio also lists Reactivity, next to the detailed **Audio sensitivity** slider. **Settings → Audio diagnostics** shows the live readings, including kick, snare and rhythmic activity.
+A noise floor with a soft knee keeps faint sounds, such as room tone, quiet speech or a hum, from setting anything off. Quiet music is not boosted to look as energetic as loud music.
+
+**Reactivity**, under the palette swatches, sets the overall character: Subtle, Dynamic (the default) or Extreme. Studio adds two separate sliders:
+
+- **Sensitivity** decides how easily sound triggers a reaction by moving the noise floor and hit thresholds.
+- **Effects intensity** decides how dramatic an accepted reaction looks.
+
+**Audio camera motion** can be switched off in Settings or Studio, and it is off whenever Reduced motion is on. **Settings → Audio diagnostics** shows the live readings and the current energy state.
 
 ## Make artwork
 

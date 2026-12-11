@@ -46,7 +46,7 @@ export const ranges = {
   colorSpeed: [.25, 2.5], colorSaturation: [0, 1.5], colorBrightness: [.45, 1.35], colorVariety: [0, 1.5], beatColor: [0, 1.5],
   transitionDuration: [.5, 3], transitionIntensity: [0, 1.5],
   travel: [0, 2.5], liquidFlow: [0.15, 2], echoDuration: [0.5, 6], echoIntensity: [0.1, 1],
-  intensity: [0.25, 1.8], sensitivity: [0.25, 2.8], bass: [0, 2], mid: [0, 2], high: [0, 2],
+  intensity: [0.25, 1.8], sensitivity: [0.25, 2.8], effects: [0.3, 2], bass: [0, 2], mid: [0, 2], high: [0, 2],
   density: [0.15, 1], glowStrength: [0, 1.5], complexity: [0.2, 1],
   force: [0.1, 2], symmetry: [1, 12, 1], fractalSymmetry: [2, 12, 1], rotation: [-1, 1], zoomDepth: [0.5, 2], cameraMotion: [0, 2]
 }
@@ -55,7 +55,7 @@ export const defaults = {
   colorMode: 'Palette', colorSpeed: 1, colorSaturation: 1, colorBrightness: 1, colorVariety: 1, beatColor: .8, monoColor: '#7bedff', reducedFlashing: false,
   transitionStyle: 'Automatic', transitionDuration: 1.55, transitionIntensity: .85,
   travel: 1, freeFlight: false, liquidFlow: 1, flyover: false, echoes: false, echoDuration: 2.5, echoIntensity: 0.45,
-  palette: 'Auto', reactivity: 'Dynamic', quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
+  palette: 'Auto', reactivity: 'Dynamic', effects: 1, audioCamera: true, quality: 'Auto', intensity: 1, sensitivity: 1, particles: true, glow: true,
   auto: true, trails: false, bass: 1, mid: 1, high: 1, density: 1, glowStrength: 0.9, complexity: 0.75,
   interaction: true, force: 1, symmetry: 1, fractalSymmetry: 8, rotation: 0.35, zoomDepth: 1, cameraMotion: 1,
   sculpt: false, sculpture: 'Neural'

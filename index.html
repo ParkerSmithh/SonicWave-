@@ -196,12 +196,13 @@
     <aside id="preferences" class="panel preferences chrome" aria-labelledby="settings-title" hidden>
       <div class="preferences-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" class="quiet icon-button" aria-label="Close settings"><span data-icon="close"></span></button></div>
       <label class="form-row">Palette <select id="palette"></select></label>
-      <label class="slider-row">Audio sensitivity <input id="sensitivity" type="range" min="0.25" max="2.8" step="0.05" value="1"></label>
+      <label class="slider-row" title="How easily sound triggers a reaction">Sensitivity <input id="sensitivity" type="range" min="0.25" max="2.8" step="0.05" value="1"></label>
       <label class="form-row">Quality <select id="quality"><option>Auto</option><option>High</option><option>Low</option></select></label>
       <label class="slider-row">Intensity <input id="intensity" type="range" min="0.25" max="1.8" step="0.05" value="1"></label>
       <label class="form-row">Particles <input type="checkbox" id="particles" checked></label>
       <label class="form-row">Glow <input type="checkbox" id="glow" checked></label>
       <label class="form-row">View drift <input type="checkbox" id="auto" checked></label>
+      <label class="form-row">Audio camera motion <input type="checkbox" id="audioCamera" checked></label>
       <label class="form-row">Motion trails <input type="checkbox" id="trails"></label>
       <label class="form-row">Reduced motion <input type="checkbox" id="reduced"></label>
       <details class="exhibit-selection"><summary>Exhibition scenes</summary><div id="exhibit-scenes"></div></details>

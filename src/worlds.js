@@ -82,6 +82,8 @@ export class Liquid {
     if (Math.floor(t * 24) !== this.washFrame) {
       this.washFrame = Math.floor(t * 24)
       const time = t * s.liquidFlow * .26
+      const midMix = Math.min(.6, (a.midSlow ?? 0) * .6)
+      const light = a.glow ?? 0
       for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
         const x = i / width * 2 - 1
         const y = j / height * 2 - 1
@@ -92,9 +94,11 @@ export class Liquid {
         const sheen = (.5 + .5 * sin(fold * 6.3 + u * 4.1)) ** 3
         const f = .5 + .5 * sin(u * 3 - v * 2 + time)
         const g = (.5 + .5 * cos(v * 6 + u * 3 - time)) ** 3
+        // Mids shift how the two main currents mix; glow lights the sheen.
+        const mixed = f * (1 - midMix) + midMix * (.5 + .5 * sin(u * 2 + time * .5))
         const k = (j * width + i) * 4
         for (let channel = 0; channel < 3; channel++) {
-          pixels[k + channel] = (colors[0][channel] * f + colors[1][channel] * (1 - f)) * (.6 + .2 * sheen)
+          pixels[k + channel] = (colors[0][channel] * mixed + colors[1][channel] * (1 - mixed)) * (.55 + (.2 + light * .25) * sheen)
             + colors[3][channel] * g * .3 + colors[2][channel] * sheen * sheen * .22
         }
         pixels[k + 3] = (18 + 68 * sheen + 25 * g) * (.72 + a.level * .48)
@@ -183,14 +187,14 @@ export function landscape(ctx, view, t, a, colors, s, quality) {
   // Sky: shadow role overhead, secondary at the horizon, with a low highlight "sun" that tracks the palette.
   const sky = ctx.createLinearGradient(0, 0, 0, horizon + radius * .5)
   sky.addColorStop(0, ink(colors[3], 0))
-  sky.addColorStop(.62, ink(colors[3], .1 + a.level * .05))
+  sky.addColorStop(.62, ink(colors[3], .08 + (a.atmosphere ?? 0) * .14))
   sky.addColorStop(1, ink(colors[1], .14 + a.bass * .08))
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, width, horizon + radius * .5)
   const sunX = cx + Math.sin(t * .05) * width * .12
   const sunY = horizon + radius * .18
   const sun = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, radius * .9)
-  sun.addColorStop(0, ink(colors[2], .3 + a.level * .2))
+  sun.addColorStop(0, ink(colors[2], .22 + a.level * .12 + (a.glow ?? 0) * .3))
   sun.addColorStop(.25, ink(colors[1], .12))
   sun.addColorStop(1, ink(colors[1], 0))
   ctx.fillStyle = sun

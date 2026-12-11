@@ -178,3 +178,42 @@ Each band now responds mainly to its own part of the spectrum, quiet music stays
 New tests cover the feature engine and the scene mappings, 44 tests in total. The engine tests check that loud and quiet music stay apart, that kicks are detected at their real rate and decay between hits, that treble drives hats rather than kicks, that rhythm raises activity, and that transitions and sensitivity behave as expected. The scene-mapping tests render the scenes into a recording canvas. They show that bass changes the scale of every major form, that bass, mids and treble each reshape every scene, that bass and treble produce different shapes, and that hits trigger visible events. The full browser review passed on the production build, as did Guided Exhibition, Studio, upload, the microphone and a one-minute stability run. At 1080p on High quality with Extreme reactivity, the 95th-percentile frame time was 4.3 ms.
 
 Echo Chamber exposed a mix problem: it was so quiet that it barely moved the artwork once loudness was measured honestly. I raised its level and its plucks rather than lifting quiet sound for every track.
+
+## SonicWave 3.6 effects and calmer listening
+
+After 3.5, the artwork reacted mainly through shape and felt too twitchy. To find out why, I added four test signals that should not set anything off: faint taps over room tone, quiet speech, a soft hum, and a 30-second build. I then measured hits and their strength for every test file.
+
+Faint input was not the problem: room tone, quiet speech and the hum already produced no hits. The twitchiness had four other causes:
+
+1. **Every hit was full strength.** Any onset produced an impulse of at least 0.55, so speech syllables hit as hard as drums. The maximum impulse was 1.0 for nearly every source.
+2. **Kicks were counted twice.** A kick's attack also crossed the mid threshold, so bass pulses at 2 per second registered 4.1 hits per second.
+3. **There was no idea of a major moment.** Any hit could fire a shockwave, a shatter or a burst.
+4. **Shape values were very fast** (attack 30 per second), and scenes followed them directly.
+
+The engine now grades each hit by how far it clears its threshold and how loud its band is. Only strong hits in music with real energy count as major, and each band has its own minimum spacing between major hits. A kick masks the snare detector on the same frame. Band values move at a medium speed (attack 14, release 4.5 per second), and slow envelopes drive the glow and atmosphere. A soft-knee noise floor is applied before the gentle loudness compensation, so nothing below the floor can be lifted back into view. An energy state with hysteresis and dwell times follows the music. Because the reference is held for three seconds after sound appears, music starting from silence does not read as a build. Sensitivity now moves the noise floor and the hit gates, 8 dB per doubling. Effects Intensity, a new Studio slider multiplied by the Reactivity preset, scales how large an accepted reaction looks.
+
+A new effects layer (`src/effects.js`) gives each scene its own profile. The profile combines particle rings, bursts and sparks from a pool bounded at 360 particles, mid-driven swirl, drifting motes that thicken during builds, soft bass color waves, rising haze, trails whose length follows the tempo, short afterimages after major hits, and an eased audio camera. The color engine now shapes color within the palette: a warm wave on major bass hits, mid-driven blending of the key color, treble shimmer, and energy-driven saturation. The atmospheric light pools brighten with slow energy and turn with the mids. The old beat jitter, which shook the 3D scenes on every beat, is gone.
+
+### SonicWave 3.6 verification
+
+Hits per second (all hits, then major hits) and the energy state the music held most of the time, measured on the same files:
+
+| Source | Hits/s before | Hits/s after | Major/s after | Max impulse before → after | Main energy state |
+| --- | --- | --- | --- | --- | --- |
+| Silence, faint taps, quiet speech | 0 | 0 | 0 | 0 → 0 | Quiet |
+| Soft hum | 0 | 0 | 0 | 0 → 0 | Quiet |
+| Quiet ambient | 0 | 0 | 0 | 0 → 0 | Calm |
+| Speech | 3.6 | 1.9 | 0.4 | 1.0 → 0.77 | Calm |
+| Bass pulses (2 per second) | 4.1 | 2.0 | 2.0 | 0.89 → 0.82 | Energetic |
+| Treble bursts (8 per second) | 9 | 8 | 2 | 1.0 → 1.0 | Calm |
+| Electronic | 6.5 | 5.8 | 3.0 | 1.0 → 0.97 | Peak |
+| Rock | 3.8 | 2.9 | 1.6 | 1.0 → 0.91 | Energetic, Peak |
+| Crescendo | 1.5 | 0.5 | 0.1 | 0.88 → 0.59 | Quiet → Calm → Building → Energetic |
+| Build | 3.1 | 3.1 | 1.4 | 0.98 → 0.96 | All five states in order |
+
+Across the eleven scenes, loud electronic music still produces 2.4 to 19 times the motion of silence, and the Reactivity presets scale Frequency Flow from 42 (Subtle) to 79 (Dynamic) to 117 (Extreme). Effects Intensity and Sensitivity are independent. At Effects Intensity 0.5, 1 and 2, electronic music held about 5.5 hits per second while motion went from 21 to 40 to 71. Raising Sensitivity to 2.6 made a soft hum five times more visible without creating any hits. 54 automated tests pass, ten of them new:
+
+- the effects layer: a distinct profile per scene, silence producing no bursts, minor hits never bursting, the bounded pool, Effects Intensity scaling, tempo-dependent trails, and a smooth camera that can be switched off;
+- the color engine: a warm wave on bass hits, fixed palettes keeping their own colors, and energy raising saturation.
+
+The full browser review passed on the production build. Guided Exhibition, Studio, upload, microphone, PNG export, WebM recording and a one-minute stability run also worked. With Extreme reactivity at 1080p on High quality, the 95th-percentile frame time was 4.3 ms in every scene I measured.
