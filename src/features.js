@@ -1,4 +1,4 @@
-// SonicWave audio feature engine.
+// Soundscapes audio feature engine.
 // measure() turns one analyser frame (time-domain samples + dB spectrum) into raw features.
 // Envelope turns raw features into the values the scenes read:
 //   - absolute, calibrated band levels behind a soft-knee noise floor (quiet stays quiet),

@@ -129,7 +129,7 @@ export function setupGuided({ state, audio, art, root, announce, begin, restore,
   get('guided-exit').onclick = () => stop()
   save.onclick = () => {
     art.guidedCanvas()?.toBlob(blob => {
-      if (blob) download(blob, 'SonicWave-Guided-Painting.png')
+      if (blob) download(blob, 'Soundscapes-Guided-Painting.png')
     }, 'image/png')
   }
   return { render, stop, hasFullscreen: () => !!session?.enteredFullscreen, pause: () => {

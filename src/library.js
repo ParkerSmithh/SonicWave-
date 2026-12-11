@@ -1,4 +1,4 @@
-// SonicWave Sound Library: ten original generative compositions synthesized live with Web Audio.
+// Soundscapes Sound Library: ten original generative compositions synthesized live with Web Audio.
 // Each track renders events for a window of track time [t0, t1). Patterns are seeded by step index,
 // so pausing, seeking and resuming reproduce the same music. A lookahead scheduler on AudioContext
 // time feeds a per-track bus (reverb + echo sends, limiter, crossfade fader) into the shared analyser.

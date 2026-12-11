@@ -82,7 +82,7 @@ export function cleanSettings(input) {
       result[key] = value
     }
   }
-  // SonicWave 3.1 stored fixed palettes as 'Custom Palette'; older presets named only a palette.
+  // Soundscapes 3.1 stored fixed palettes as 'Custom Palette'; older presets named only a palette.
   if (input?.colorMode === 'Custom Palette' || (input?.colorMode === undefined && Object.hasOwn(palettes, input?.palette ?? ''))) result.colorMode = 'Palette'
   return result
 }

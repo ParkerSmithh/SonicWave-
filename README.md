@@ -1,10 +1,10 @@
-# SONICWAVE 3.8
+# SOUNDSCAPES 3.8
 
 **Where Sound Takes Shape.**
 
 Parker Smith · Digital & Hybrid Media
 
-SonicWave is an interactive, audio-first installation with eleven scenes. It gives invisible sound visible form through geometry, motion, color, and lasting digital artwork. In Experience Mode, watch a signal become wire sculpture, particles, ribbons, geometric structures, a bloom, luminous ink, a fractal, a deep tunnel, liquid currents, terrain, or a constellation of triangles that breaks apart on the beat. Open SonicWave Studio to shape the artwork with scene controls, palettes, and direct interaction.
+Soundscapes is an interactive, audio-first installation with eleven scenes. It gives invisible sound visible form through geometry, motion, color, and lasting digital artwork. In Experience Mode, watch a signal become wire sculpture, particles, ribbons, geometric structures, a bloom, luminous ink, a fractal, a deep tunnel, liquid currents, terrain, or a constellation of triangles that breaks apart on the beat. Open Soundscapes Studio to shape the artwork with scene controls, palettes, and direct interaction.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ Opening either HTML file directly from Explorer uses `file://`, where browsers r
 
 ## Sound Library
 
-SonicWave includes ten original soundscapes, so no upload is needed. Choose **Sound Library** at the top of the screen, or the **Library** source in the Audio panel. Every track is synthesized live in the browser with the Web Audio API: oscillators, filtered noise, synthesized drums, envelopes, delay and reverb. The visuals analyze that sound in real time, the same way they analyze an uploaded file.
+Soundscapes includes ten original soundscapes, so no upload is needed. Choose **Sound Library** at the top of the screen, or the **Library** source in the Audio panel. Every track is synthesized live in the browser with the Web Audio API: oscillators, filtered noise, synthesized drums, envelopes, delay and reverb. The visuals analyze that sound in real time, the same way they analyze an uploaded file.
 
 | # | Track | Character | Pairs with |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Any track works with any scene. Under the current track, **Pairs with** suggests
 
 ## How the artwork listens
 
-SonicWave analyzes the music it plays, whether it comes from an uploaded MP3, the Sound Library, the Composer or the microphone. It reacts in many ways, but only when the music calls for it.
+Soundscapes analyzes the music it plays, whether it comes from an uploaded MP3, the Sound Library, the Composer or the microphone. It reacts in many ways, but only when the music calls for it.
 
 - **Bass** (30–250 Hz) drives the large forms and the broad light. Structures swell, terrain rises and the tunnel opens.
 - **Mids** (250 Hz–3 kHz) shape movement and blend the main colors. Voices, guitars and synthesizers twist and fold the forms, and slowly turn the direction of the atmospheric light.
@@ -146,7 +146,7 @@ Open **Studio → Creative tools → Sound DNA**, or choose **Sound DNA of this 
 - **Sources.** Any of the ten library tracks is rendered offline in the browser with its real synthesis (no playback needed). An uploaded MP3 is decoded in memory. A microphone recording is made only when you press **Record from microphone**, stops at 60 seconds, and stays in the page.
 - **Analysis.** Every frame of the track is measured for loudness, bass, mid and treble energy, spectral brightness, spectral change, and a 24-band spectrum. The result is summarized into duration, average loudness, dynamic range, band balance, brightness, onset rate, an estimated tempo, and rhythmic regularity. The progress bar shows real rendering and analysis progress. **Cancel** stops the work immediately.
 - **Styles.** Radial Signature wraps the track around a circle with time as the angle. Frequency Constellation places the strongest onsets as stars on a spiral through time, nudged by their brightness, and links events that sound alike. A steadier rhythm winds the spiral further. Sonic Landscape draws stacked ridges from the spectrum over time.
-- **Palette** can follow the sound (chosen from its brightness and bass) or use any SonicWave palette. **Detail** and **Seed** vary the drawing without changing the measurements.
+- **Palette** can follow the sound (chosen from its brightness and bass) or use any Soundscapes palette. **Detail** and **Seed** vary the drawing without changing the measurements.
 - **Save, Export, Compare.** Save to Gallery stores the image and its measurements. Export PNG writes a 3000 × 3000 image. **Compare songs** shows two fingerprints side by side with their measurements and exports a 3200 × 1860 comparison image. The measurements describe the audio. They are not judgments about genre or mood.
 
 Sound DNA never stores the audio. Only the finished image and the numbers measured from the sound are saved, and only when you choose Save.

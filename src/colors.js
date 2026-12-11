@@ -1,6 +1,6 @@
 import { defaults, palettes, autoSequence, guidedPalettes } from './studio-settings.js'
 
-// SonicWave color engine.
+// Soundscapes color engine.
 // Every scene reads four color roles from one shared engine per frame:
 //   0 key light, 1 secondary material, 2 specular highlight, 3 atmospheric shadow.
 // Palettes are stored and interpolated in OKLCH so blends stay vivid (no muddy gray midpoints)

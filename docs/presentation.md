@@ -27,11 +27,11 @@ Run in the presentation room with the exact microphone, projector, and audio out
 
 ## Repeat the stability run
 
-With the production preview running at port 4185, install Playwright in a separate test folder or use an existing installation. Run `node scripts/stability.mjs` from this project. Set `SONICWAVE_PLAYWRIGHT` to the absolute Playwright module directory if installed separately. The script runs Edge for 20 minutes by default. `SONICWAVE_URL` selects another local preview URL and `SONICWAVE_MINUTES` can shorten a troubleshooting run. It cycles scenes, opens Studio and Exhibition, and records Canvas draw rate, settled JavaScript heap, DOM nodes, listeners, and AudioContext count.
+With the production preview running at port 4185, install Playwright in a separate test folder or use an existing installation. Run `node scripts/stability.mjs` from this project. Set `SOUNDSCAPES_PLAYWRIGHT` to the absolute Playwright module directory if installed separately. The script runs Edge for 20 minutes by default. `SOUNDSCAPES_URL` selects another local preview URL and `SOUNDSCAPES_MINUTES` can shorten a troubleshooting run. It cycles scenes, opens Studio and Exhibition, and records Canvas draw rate, settled JavaScript heap, DOM nodes, listeners, and AudioContext count.
 
 ## Speaking notes
 
-- Before pressing Play: “SonicWave asks what happens when sound takes up space. Follow the same low frequencies as they move from a pulse to a room-sized form.”
+- Before pressing Play: “Soundscapes asks what happens when sound takes up space. Follow the same low frequencies as they move from a pulse to a room-sized form.”
 - Awakening and Energy: “The first shape opens slowly. When the rhythm becomes regular, the image gains distance, direction, and speed.”
 - Transformation and Creation: “Listen for the change from hard edges to liquid motion. The painting holds the marks after each sound passes.”
 - Resolution: Leave space for silence and the final title. Then display the exported painting and ask which sounds a viewer can still recognize in it.

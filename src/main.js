@@ -543,7 +543,7 @@ function encodeArtwork({ title = '', large = false, transparent = false } = {}) 
       ctx.fillText(title, frame, figureHeight + frame * 1.5, figureWidth)
       ctx.fillStyle = transparent ? '#8179b6' : '#a7a2c6'
       ctx.font = Math.round(frame * 0.23) + 'px monospace'
-      ctx.fillText('SONICWAVE  /  ' + scene.toUpperCase(), frame, figureHeight + frame * 2.18, figureWidth)
+      ctx.fillText('SOUNDSCAPES  /  ' + scene.toUpperCase(), frame, figureHeight + frame * 2.18, figureWidth)
     }
     return new Promise(resolve => {
       output.toBlob(blob => {
@@ -563,7 +563,7 @@ async function capture(options = {}) {
   const blob = await encodeArtwork(options)
   if (!blob) return
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  download(blob, 'SonicWave-' + (slug || 'artwork') + '.png')
+  download(blob, 'Soundscapes-' + (slug || 'artwork') + '.png')
   announce('PNG exported.')
 }
 

@@ -2,7 +2,7 @@
   "dependencies": {
     "vite": "^8.3.2"
   },
-  "name": "sonicwave",
+  "name": "soundscapes",
   "version": "3.8.0",
   "type": "module",
   "scripts": {

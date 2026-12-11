@@ -248,8 +248,8 @@ export function setupDNA({ audio, select, announce, download }) {
     }
     g.fillStyle = '#9a9a9a'
     g.font = '600 26px Inter, system-ui, sans-serif'
-    g.fillText('SONICWAVE · SOUND DNA · ' + compareStyle.toUpperCase(), 66, 1800)
-    out.toBlob(blob => { if (blob) download(blob, 'SonicWave-DNA-Comparison.png'); out.width = out.height = 0 }, 'image/png')
+    g.fillText('SOUNDSCAPES · SOUND DNA · ' + compareStyle.toUpperCase(), 66, 1800)
+    out.toBlob(blob => { if (blob) download(blob, 'Soundscapes-DNA-Comparison.png'); out.width = out.height = 0 }, 'image/png')
   })
 
   const actions = {
@@ -264,7 +264,7 @@ export function setupDNA({ audio, select, announce, download }) {
     'dna-file-pick': () => get('dna-file').click(),
     'dna-record': record,
     'dna-compare-open': () => openCompare(),
-    'dna-export': async () => { if (result) download(await hiRes(3000), `SonicWave-DNA-${result.title.replace(/[^\w-]+/g, '-')}.png`) },
+    'dna-export': async () => { if (result) download(await hiRes(3000), `Soundscapes-DNA-${result.title.replace(/[^\w-]+/g, '-')}.png`) },
     'dna-save': async () => {
       if (!result) return
       get('dna-save').disabled = true

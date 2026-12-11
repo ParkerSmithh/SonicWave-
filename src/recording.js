@@ -61,7 +61,7 @@ export function setupRecording({ canvas, audio, announce, download }) {
         release(recording)
         if (recording.discard) return
         if (!blob.size) return announce('Recording produced no video. Try again.')
-        download(blob, 'SonicWave-Performance.' + (type.includes('mp4') ? 'mp4' : 'webm'))
+        download(blob, 'Soundscapes-Performance.' + (type.includes('mp4') ? 'mp4' : 'webm'))
         announce('Performance exported.')
       }
       media.start(1000)

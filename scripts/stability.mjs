@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const { chromium } = require(process.env.SONICWAVE_PLAYWRIGHT || 'playwright')
-const url = process.env.SONICWAVE_URL || 'http://127.0.0.1:4185/'
-const duration = Math.max(1, Number(process.env.SONICWAVE_MINUTES) || 20) * 60000
+const { chromium } = require(process.env.SOUNDSCAPES_PLAYWRIGHT || 'playwright')
+const url = process.env.SOUNDSCAPES_URL || 'http://127.0.0.1:4185/'
+const duration = Math.max(1, Number(process.env.SOUNDSCAPES_MINUTES) || 20) * 60000
 const browser = await chromium.launch({ channel: 'msedge' })
 
 try {

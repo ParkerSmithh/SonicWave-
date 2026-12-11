@@ -1,4 +1,4 @@
-/* SONICWAVE — design system (see DESIGN.md)
+/* SOUNDSCAPES — design system (see DESIGN.md)
    A black void with the artwork as the only light. Type is one family: weight 400 for headlines,
    weight 200 for reading, uppercase 600 for navigation. Scale, not weight, makes hierarchy.
    Violet (#8052ff) is reserved for the single filled action and active markers; amber (#ffb829) marks labels.
@@ -439,7 +439,7 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgb(255 255 255 / .1); f
 .guided-actions { display: flex; gap: 2px; justify-content: end; flex-wrap: wrap; }
 .guided-actions .quiet { background: var(--veil); }
 #guided-endcard { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; text-align: center; background: var(--void); pointer-events: none; }
-#guided-endcard strong { font-size: clamp(56px, 10vw, 140px); font-weight: 400; line-height: .9; letter-spacing: -.04em; }
+#guided-endcard strong { font-size: clamp(44px, 10vw, 140px); font-weight: 400; line-height: .9; letter-spacing: -.04em; }
 #guided-endcard p { margin: 22px 0 0; font-size: clamp(18px, 2.4vw, 30px); font-weight: 200; color: var(--mist); }
 
 /* ---------- Responsive ---------- */
@@ -456,7 +456,7 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgb(255 255 255 / .1); f
 @media (max-width: 859px) {
   .intro { justify-content: flex-end; align-items: center; text-align: center; padding: 84px 18px clamp(70px, 10vh, 110px); }
   .intro-copy { width: 100%; }
-  h1 { font-size: clamp(40px, 12.5vw, 80px); }
+  h1 { font-size: clamp(32px, 10.4vw, 80px); }
   .subtitle { margin-top: 14px; }
   .hero-tag { margin-top: 22px; }
   .statement { margin-inline: auto; }
@@ -782,4 +782,12 @@ kbd { padding: 1px 6px; border-radius: 6px; background: rgb(255 255 255 / .1); f
 }
 @media (prefers-reduced-motion: reduce) {
   .fusing .fusion-mark, .surprise-toast .sparkle svg { animation: none; }
+}
+/* The longer Soundscapes wordmark needs the room: the library button drops its label earlier. */
+@media (max-width: 780px) {
+  .header-actions .library-button .label { display: none; }
+  .header-actions .quiet.library-button { width: 40px; padding: 0; }
+}
+@media (max-width: 640px) {
+  .header-actions .quiet.library-button { width: 38px; }
 }

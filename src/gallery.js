@@ -138,7 +138,7 @@ export function setupGallery({ capture, settings, restore, announce, download, c
   }
   gallery.addEventListener('close', () => { revision++; release(); list.replaceChildren(); detail.replaceChildren(); items = [] })
   document.querySelector('#gallery-download').onclick = () => {
-    if (selected) download(selected.blob, (selected.title.replace(/[<>:"/\\|?*]/g, '-') || 'SonicWave') + '.png')
+    if (selected) download(selected.blob, (selected.title.replace(/[<>:"/\\|?*]/g, '-') || 'Soundscapes') + '.png')
   }
   document.querySelector('#gallery-compare').onclick = () => {
     if (!selected) return

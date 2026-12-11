@@ -39,25 +39,25 @@ The Studio layout gives the artwork a dedicated center stage. Testing on a deskt
 
 Scene changes now blend against a temporary copy of the outgoing frame. That keeps one renderer and one audio engine running even when a heavy scene is selected. The paint layer holds four snapshots for recent undo. Independent band normalization lifts quiet sustained audio, and the spectral centroid fades when the signal ends.
 
-## SonicWave 2.0 verification
+## Soundscapes 2.0 verification
 
 The seven automated checks and Vite production build passed. Edge testing of the production build covered the landing screen, the three demos, all seven scenes, the three sculpture styles, particle gestures, presets across reload, painting persistence and undo, PNG transparency and framing, and WebM with and without an audio track. Upload tests used generated percussion, quiet tone, and silent WAV files. Browser tests covered both microphone permission denial and a simulated live microphone. The exhibition checks covered fullscreen, a timed two-scene subset, all seven scenes with a shortened test interval, and return to Studio. The mobile layout was tested at 390 and 320 pixels. The main browser run reported zero console errors.
 
 A short Fractal Dimension sample measured about 60 draws per second in Edge at a mobile-sized viewport on the development computer. After warmup, 70 repeated scene changes retained one canvas and continuous audio. The settled JavaScript heap grew by about 281 KiB during that check. Physical microphones, spoken audio, other browser engines, and longer native-memory profiling remain unverified.
 
-## SonicWave 3.0
+## Soundscapes 3.0
 
 The three new scenes give the visitor different ways to inhabit the same audio. Infinite Sound Tunnel projects a moving sequence of polygonal rings and uses a traveling deformation for beats. Sound Landscape uses a receding terrain grid, with lower frequencies shaping the banks and higher frequencies roughening the slopes. In Liquid Sound, the initial preview read as small separate marks. I lengthened the current strokes and added a low-resolution pigment layer with continuously blended folds to make the scene read as a moving liquid surface.
 
 Visual Echoes hold a bounded list of transients and treble marks. The performance editor scripts scene order, duration, camera path, and optional crescendos through separate saved sequences. The gallery stores raster snapshots in IndexedDB with the scene, preset label and scene settings alongside each image. The Composer schedules four synthesized tracks against the existing Web Audio clock. Its visual mapping uses those scheduled times for scale, percussion pulses, motion, and detail.
 
-### SonicWave 3.0 verification
+### Soundscapes 3.0 verification
 
 The nine automated tests and production build passed. Edge browser checks covered all ten scenes, all three original demos, generated WAV uploads, Sound Painting and PNG exports, WebM recording, the previous exhibition flow, Studio presets, Composer playback through the actual analyser, gallery persistence and deletion, and a timed cinematic cue transition in fullscreen. The main production browser checks reported no application console errors.
 
 A one-minute stress run changed scenes 101 times and retained one artwork canvas and continuous audio. The settled JavaScript heap sampled lower than the initial post-warmup sample. Native GPU memory and longer installations were outside this measurement.
 
-## SonicWave 3.1 composition and engineering
+## Soundscapes 3.1 composition and engineering
 
 The transition study used a captured outgoing frame at a bounded resolution, combined with live incoming geometry. Particle Dissolve moves fragments of that frame. Frequency Wave reveals the new scene behind a widening circular front. Geometric Morph interpolates a shared set of silhouettes. Light Portal reveals the incoming view through an opening polygon. The design keeps the audio graph running during scene changes.
 
@@ -67,7 +67,7 @@ The visual pass separated dense geometry from lighting accents. The Organism rec
 
 The bundle inspection found that the largest JavaScript chunk included p5 even though every scene already drew directly through Canvas 2D. Replacing the canvas and animation wrapper with one native loop reduced the main bundle from 1,119 kB to about 83 kB uncompressed. The normal and guided painting canvases and Liquid Sound buffers allocate only when first needed. Diagnostics show independent low, mid, and high response, raw RMS, normalized centroid, and beat. A treble-sensitive onset path preserves small crisp events without amplifying bass.
 
-### SonicWave 3.1 browser verification
+### Soundscapes 3.1 browser verification
 
 Edge played both guided edits through all five chapters and the end card. The four-minute run completed in 240 wall seconds. The 90-second run included an intentional pause and took 91 wall seconds. Guided capture produced a PNG, and a separate exit test recovered the previously paused painting byte for byte. Edge also exercised the existing Cinematic Performance editor and Exhibition mode, Studio presets, Composer, Artwork Gallery, uploads, PNG export, WebM recording, and simulated microphone permission flows.
 
@@ -93,37 +93,37 @@ The engine smooths frequency changes, caps beat accents and limits how far the R
 
 Edge tests played 90 Hz, 1400 Hz, and 6200 Hz WAV tones. The captured key-light colors were red, blue, and cyan respectively. I captured all ten scenes and checked the five color modes and preset restoration. A paused transparent painting exported byte-for-byte identically after a palette change. Resuming added new color, and a decoded WebM frame retained the selected Ember palette. The 90-second Guided Exhibition showed all five chapter grades. A 120-second scene-switching run completed 66 manual switches, with one canvas and one AudioContext at each sample.
 
-## SonicWave 3.2 visual redesign
+## Soundscapes 3.2 visual redesign
 
-In critique, SonicWave sat on cyan and violet for long periods, especially when no music was playing. Changing the palette also required opening Settings. For 3.2 I rewrote the color engine around time instead of audio. Auto now travels through eight curated palettes. Each holds for about 15 seconds and blends into the next over about 9 seconds in OKLCH, so midpoints stay saturated rather than gray. The four color roles are staggered slightly in time, so the highlight changes after the key light. Music remains an influence. Bass warms the hues, treble lifts highlights, loudness raises contrast, and beats add a short accent. When no audio is playing, the colors still change.
+In critique, Soundscapes sat on cyan and violet for long periods, especially when no music was playing. Changing the palette also required opening Settings. For 3.2 I rewrote the color engine around time instead of audio. Auto now travels through eight curated palettes. Each holds for about 15 seconds and blends into the next over about 9 seconds in OKLCH, so midpoints stay saturated rather than gray. The four color roles are staggered slightly in time, so the highlight changes after the key light. Music remains an influence. Bass warms the hues, treble lifts highlights, loudness raises contrast, and beats add a short accent. When no audio is playing, the colors still change.
 
 The palette selector now sits on the main stage as a row of eight swatches beside a small low, mid, and high meter. Auto is the default. Fixed palettes vary only within their own colors. The interface reads the same live colors as the canvas: the WAVE wordmark, primary button, active scene, and meters all follow the palette.
 
 I replaced the layered stylesheet with one token-based design system. It uses Syne for display type, since the face was designed for a synesthesia arts center, and Instrument Sans for the interface. The stage controls are now translucent panels at the edges. A scene tray at the bottom center expands the active scene's name, and tooltips explain the icon buttons. On the landing page, the Organism has a slow orbital halo and a museum-style wall label naming the live palette. Each scene uses the shared colors differently. Particle arms exchange colors, Flow ribbons and Bloom petals move through gradients, tunnel rings follow a continuous moving gradient, Liquid adds highlights to its sheen, and Landscape has a sky and a horizon light. Two moving pools of atmospheric light sit behind every scene.
 
-### SonicWave 3.2 verification
+### Soundscapes 3.2 verification
 
 Thirteen color-engine tests cover silent evolution, contrast floors, frame-to-frame smoothness under repeated beats, fixed-palette stability, palette switching, Monochrome and Spectrum, audio warmth, reduced flashing, the legacy modes, and the guided chapter palettes. In Edge, Auto moved from violet (154 102 235) to orange (245 144 92) in 26 seconds with no audio. Solar Flare held within a few RGB steps over 8 seconds. The demo kept playing when I changed palettes. All ten scenes rendered, the controls faded when idle, and the browser reported no errors. At 390 px wide the masthead, scene title, scene tray, color panel, and audio panel did not overlap, and the page did not scroll sideways.
 
-## SonicWave 3.3 void design system and Constellation
+## Soundscapes 3.3 void design system and Constellation
 
 For 3.3 I adopted a dark-void style reference: a pure black canvas, one typeface whose scale carries the hierarchy, a single violet action and amber labels. Inter replaces Syne and Instrument Sans. It stands in for the reference's commercial typeface and is weight 400 for headlines and weight 200 for reading. Borders and drop shadows are gone. Stage controls keep only a translucent black backing because they sit over moving artwork. [DESIGN.md](../DESIGN.md) records the tokens and these deliberate departures.
 
 The reference's signature image, a particle constellation of tiny outlined triangles, became a new eleventh scene and the landing sculpture. Its 4,200 triangles sit on an organic, brain-like surface with folds, a midline groove and a flatter base. They are divided into 16 shards. Each onset adds energy that springs the shards outward. Every shard tumbles as a rigid piece around its own axis, and its triangles scatter slightly. The energy then decays, so the form reassembles in a few seconds. Early tuning kept the form permanently exploded under a steady beat. I limited breaks to onsets, shortened the decay and kept a click's full shatter separate from the music's smaller cracks. The triangles are batched into eight color tones from the live palette, with near and far layers, so each frame needs only 16 stroke calls.
 
-### SonicWave 3.3 verification
+### Soundscapes 3.3 verification
 
 Four new tests cover silence, the break and reassembly after an onset, a full click shatter, steady beats staying below a full break, and the softer response with reduced motion. All 30 tests pass. In Edge at 1080p with High quality, the Constellation's 95th-percentile frame time was 8.3 ms. A one-minute stability run completed 33 scene switches. I checked the landing page, the live scene, a click shatter and the reassembly, Settings, and the phone layout, which did not scroll sideways. The browser reported no errors.
 
-## SonicWave 3.4 Sound Library
+## Soundscapes 3.4 Sound Library
 
-SonicWave previously relied on three short demo loops. Version 3.4 replaces them with a Sound Library of ten original compositions, each synthesized live with the Web Audio API and lasting three to four minutes. Each track is a function that schedules notes for a window of track time. Because every pattern is seeded by its step index, pausing, seeking and resuming reproduce the same music. A lookahead scheduler on AudioContext time feeds each track through its own reverb and echo sends, a limiter and a fader. That fader lets a new track fade in while the old one fades out. When the fade ends, the old track's voices are stopped and its nodes are disconnected.
+Soundscapes previously relied on three short demo loops. Version 3.4 replaces them with a Sound Library of ten original compositions, each synthesized live with the Web Audio API and lasting three to four minutes. Each track is a function that schedules notes for a window of track time. Because every pattern is seeded by its step index, pausing, seeking and resuming reproduce the same music. A lookahead scheduler on AudioContext time feeds each track through its own reverb and echo sends, a limiter and a fader. That fader lets a new track fade in while the old one fades out. When the fade ends, the old track's voices are stopped and its nodes are disconnected.
 
 I gave each piece its own instrumentation, tempo and form rather than varying one pattern. Cosmic Drift is a beatless drone with slow chords. Neon Pulse is a dance arrangement with a breakdown and drop. Fractal Mind layers arpeggios of seven, five and three notes against each other and modulates up a minor third in its middle section. Digital Chaos places its hits by seeded probability and drops out unpredictably. Solar Storm alternates calm sections with risers and accelerating toms that lead to impacts. Echo Chamber relies on a delay with high feedback. Infinite Motion climbs through three keys. Spectrum passes through five movements in four minutes.
 
 The old Demo source became the Library source. Suggested scenes and palettes appear as optional buttons, so a track never overrides the visitor's palette or scene.
 
-### SonicWave 3.4 verification
+### Soundscapes 3.4 verification
 
 Seven new unit tests use a stand-in AudioContext to check the schedule. They cover full-length coverage with no silent gap over twelve seconds, a distinct rhythmic and pitch profile for each pair of tracks, identical events after a resume, and the release of every node when a player is disposed. All 37 tests pass. In Edge, I rendered every track offline at two positions and measured the samples:
 
@@ -142,7 +142,7 @@ Seven new unit tests use a stand-in AudioContext to check the schedule. They cov
 
 The Digital Chaos and Ethereal Bloom rows were remeasured after I lowered and raised their levels, respectively. No track clipped. In the live interface, all ten tracks drove the analyser. During each crossfade exactly two players existed, and one existed afterward. The page used one AudioContext throughout. Next, previous, pause and resume at the same position, shuffle, repeat, seeking and advancing to the next track all worked. The suggested scene and palette changed only when I clicked them. All eleven scenes ran with library audio. A paused Sound Painting kept its ink across a track change: 2 of 2,560 sampled pixels changed. Switching to the microphone stopped the library and left no player running. An uploaded WAV played, and returning to the library worked. On a 390 px phone the library opens as a bottom sheet and the page does not scroll sideways.
 
-## SonicWave 3.5 audio reactivity
+## Soundscapes 3.5 audio reactivity
 
 Uploaded songs barely changed the artwork, and they all looked alike. Before changing anything, I generated eight test MP3s with contrasting characteristics: bass pulses, sustained mid tones, treble bursts, an electronic beat, a quiet ambient pad, a slow crescendo, a rock pattern and recorded synthesized speech. I then measured what the scenes actually received from each one.
 
@@ -157,7 +157,7 @@ My first reading of the measurements also suggested that beats were being missed
 
 The new engine (`src/features.js`) reads the analyser's full-range dB spectrum. It measures band energy on a fixed, calibrated scale and keeps only a gentle long-term loudness compensation, which applies to bands that have sound. It detects onsets in each band with spectral flux, an adaptive threshold and cooldowns, and leaves onset frames out of the noise statistics. It produces fast and slow envelopes, rhythmic activity, loudness dynamics, presence and a transition signal. In the renderer, a Reactivity preset scales the effects. Once music is present, the animation speed follows the music's loudness and rhythmic density. Each scene maps the bands to its own geometry: bass to scale, mids to shape and motion, treble to fine detail, and kicks and snares to shockwaves, fragmentation and ripples.
 
-### SonicWave 3.5 verification
+### Soundscapes 3.5 verification
 
 Measured on The Organism with each test file (mean ± standard deviation; motion is the average pixel change between frames):
 
@@ -179,7 +179,7 @@ New tests cover the feature engine and the scene mappings, 44 tests in total. Th
 
 Echo Chamber exposed a mix problem: it was so quiet that it barely moved the artwork once loudness was measured honestly. I raised its level and its plucks rather than lifting quiet sound for every track.
 
-## SonicWave 3.6 effects and calmer listening
+## Soundscapes 3.6 effects and calmer listening
 
 After 3.5, the artwork reacted mainly through shape and felt too twitchy. To find out why, I added four test signals that should not set anything off: faint taps over room tone, quiet speech, a soft hum, and a 30-second build. I then measured hits and their strength for every test file.
 
@@ -194,7 +194,7 @@ The engine now grades each hit by how far it clears its threshold and how loud i
 
 A new effects layer (`src/effects.js`) gives each scene its own profile. The profile combines particle rings, bursts and sparks from a pool bounded at 360 particles, mid-driven swirl, drifting motes that thicken during builds, soft bass color waves, rising haze, trails whose length follows the tempo, short afterimages after major hits, and an eased audio camera. The color engine now shapes color within the palette: a warm wave on major bass hits, mid-driven blending of the key color, treble shimmer, and energy-driven saturation. The atmospheric light pools brighten with slow energy and turn with the mids. The old beat jitter, which shook the 3D scenes on every beat, is gone.
 
-### SonicWave 3.6 verification
+### Soundscapes 3.6 verification
 
 Hits per second (all hits, then major hits) and the energy state the music held most of the time, measured on the same files:
 
@@ -218,7 +218,7 @@ Across the eleven scenes, loud electronic music still produces 2.4 to 19 times t
 
 The full browser review passed on the production build. Guided Exhibition, Studio, upload, microphone, PNG export, WebM recording and a one-minute stability run also worked. With Extreme reactivity at 1080p on High quality, the 95th-percentile frame time was 4.3 ms in every scene I measured.
 
-## SonicWave 3.7 living scenes
+## Soundscapes 3.7 living scenes
 
 The 3.6 listening was right, but each scene was still one object. For 3.7 I left the audio analysis untouched. Instead, each scene gained connected secondary, particle, atmosphere and event layers. The five projected scenes get theirs from `src/layers.js`. The six that draw their own geometry (the tunnel, liquid, landscape, fractal, constellation and painting) carry their layers in their own modules, so each layer can follow the scene's real geometry. Examples include particles riding the actual ribbons, struts joining the actual tunnel rings, a river following the actual valley, signals running between the actual shards, and vortices that stir the actual liquid.
 
@@ -226,11 +226,11 @@ Layers read the signals that already existed: fast hits for sparks, medium value
 
 My first pass drew the layers too faintly to read against the main forms, and Immersive looked almost the same as Balanced. I added one layer gain that scales opacity with complexity and energy. I also enlarged the Organism's inner lattice and strengthened the tunnel and Constellation layers. The Liquid pressure wave first appeared as a hard white ellipse, so I softened it into a broad, faint swell.
 
-### SonicWave 3.7 verification
+### Soundscapes 3.7 verification
 
 The engine is unchanged, and so is its sensitivity. Silence, faint taps and quiet speech still produced no major hits, and their layer amount stayed at the calm base of 0.3. The build test track raised the amount from 0.31 to 1.14 as it passed through all five energy states, and it set off exactly one climax. A paused Sound Painting changed in only 4 of 2,560 sampled pixels when I switched it to Immersive.
 
-Main-thread script time per browser animation frame, measured from DevTools metrics at 1080p on High quality with looping electronic music (SonicWave draws at about 60 frames per second, so the work per drawn frame is roughly 3–4 times these figures):
+Main-thread script time per browser animation frame, measured from DevTools metrics at 1080p on High quality with looping electronic music (Soundscapes draws at about 60 frames per second, so the work per drawn frame is roughly 3–4 times these figures):
 
 | Scene | 3.6 | 3.7 Balanced | 3.7 Immersive |
 | --- | --- | --- | --- |
@@ -255,7 +255,7 @@ The layers cost very little everywhere except Sound Bloom, which adds about 3 ms
 
 All 59 tests pass. On the production build the full browser review passed, as did Guided Exhibition, Studio, upload, the microphone, PNG export, WebM recording, 44 rapid scene switches on Immersive and a one-minute stability run, with no errors.
 
-## SonicWave 3.8 fusion, Sound DNA and Surprise Me
+## Soundscapes 3.8 fusion, Sound DNA and Surprise Me
 
 3.8 adds three ways to explore the existing work without changing how it listens. The audio engine, Sensitivity and Reactivity are untouched.
 
@@ -281,11 +281,11 @@ Pure randomness kept producing repeats and awkward pairings. Choices are weighte
 
 - Cancelling Sound DNA while a library track was still rendering left the panel stuck. My pause handler returned without resuming the offline render. It now always resumes (in silence after a cancel), and the cancel rejects immediately.
 - At widths up to 1240 px the Sound Library label spilled over the new Fusion button. This was an older specificity bug that the new button exposed.
-- On phones the extra Surprise control pushed Settings off the header. Below 460 px the header now shows only the SonicWave mark beside the controls.
+- On phones the extra Surprise control pushed Settings off the header. Below 460 px the header now shows only the Soundscapes mark beside the controls.
 - The Surprise card covered long fusion titles at the top center. It now sits at the top right, beside any open panel, or at the bottom on phones.
 - Compare first opened with the same track on both sides. It now picks a different track for the right side when one exists.
 
-### SonicWave 3.8 verification
+### Soundscapes 3.8 verification
 
 All 68 automated tests pass. Nine are new and cover fusion roles and presets, frequency splitting, placement, Surprise variety, recency and safety rules, the FFT, analysis differences between tracks, determinism across DNA styles, and cancel and progress. In the browser:
 
