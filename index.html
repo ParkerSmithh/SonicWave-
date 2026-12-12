@@ -7,8 +7,8 @@
   <meta name="description" content="SOUNDSCAPES. Where Sound Takes Shape. An audio-first digital art installation by Parker Smith.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23050508'/%3E%3Cpath d='M2 12h3l2-5 3 10 3-14 3 17 3-8h3' fill='none' stroke='%236cf5ff' stroke-width='1.5'/%3E%3C/svg%3E">
   <title>SOUNDSCAPES</title>
-  <script type="module" crossorigin src="./assets/index-CoLpML-Z.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-0Mh9ape1.css">
+  <script type="module" crossorigin src="./assets/index-CK6Thbg3.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-cubdRyWK.css">
 </head>
 <body>
   <section id="startup" aria-live="polite">
@@ -25,7 +25,7 @@
         <span data-icon="mark"></span><span>Soundscapes</span>
       </button>
       <div class="header-actions">
-        <button id="library-open" class="quiet library-button" aria-expanded="false" aria-controls="library" data-tip="Ten original soundscapes"><span data-icon="library"></span><span class="label">Sound Library</span></button>
+        <button id="library-open" class="quiet library-button" aria-expanded="false" aria-controls="library" data-tip="Featured songs, originals, or your own music"><span data-icon="library"></span><span class="label">Choose Music</span></button>
         <button id="fusion-open" class="quiet" aria-expanded="false" aria-controls="fusion" data-tip="Combine two scenes into one artwork"><span data-icon="fusion"></span><span class="label">Fusion</span></button>
         <div class="split-button" id="surprise-group">
           <button id="surprise" class="quiet surprise-main" data-tip="Quick Surprise: new scene, palette and look"><span data-icon="sparkle"></span><span class="label">Surprise Me</span></button>
@@ -59,10 +59,10 @@
       <div class="source-actions">
         <button id="intro-demo" class="source primary"><span data-icon="play"></span>Explore Demo<span data-icon="arrow" class="arrow"></span></button>
         <button id="intro-mic" class="source"><span data-icon="mic"></span>Use Microphone</button>
-        <button id="intro-upload" class="source" aria-describedby="upload-note"><span data-icon="upload"></span>Upload Audio<small class="format-badge">MP3</small></button>
+        <button id="intro-upload" class="source" aria-describedby="upload-note"><span data-icon="upload"></span>Upload Audio<small class="format-badge">MP3 · WAV · M4A</small></button>
       </div>
       <p class="headphones"><span data-icon="headphones"></span>Best experienced with sound</p>
-      <p class="upload-note" id="upload-note">Uploaded audio must be an MP3 file.</p>
+      <p class="upload-note" id="upload-note">Upload an MP3, WAV, or M4A file. It plays on this device and is never uploaded.</p>
     </section>
     <figure class="hero-label chrome" id="hero-label" aria-live="off">
       <span class="hero-label-index">No. 11</span>
@@ -76,21 +76,22 @@
       </div>
       <div class="dock">
         <details id="audio-panel" class="panel audio-panel" open>
-          <summary><span class="signal-dot" aria-hidden="true"></span><span>Audio</span><output id="audio-summary" class="audio-summary"></output><span class="chevron" data-icon="chevron"></span></summary>
+          <summary><span class="signal-dot" aria-hidden="true"></span><span>Audio</span><output id="audio-summary" class="audio-summary"></output><button type="button" id="np-mini" class="transport np-mini" aria-label="Play" hidden></button><span class="chevron" data-icon="chevron"></span></summary>
           <div class="panel-content">
             <div class="source-tabs" aria-label="Audio source">
-              <button id="source-library">Library</button><button id="source-mic">Mic</button><button id="source-file" data-tip="Upload an MP3 file">File</button>
+              <button id="source-library" data-tip="Featured songs, originals, or your own music">Music</button><button id="source-mic">Mic</button><button id="source-file" data-tip="Upload an MP3, WAV, or M4A file">File</button>
             </div>
             <div class="track">
-              <button id="play" class="transport" aria-label="Pause" data-tip="Play / pause · Space"></button>
+              <span class="np-thumb" id="np-thumb" aria-hidden="true"></span>
               <div class="track-info">
                 <button id="track-name" class="track-name" type="button" aria-controls="library" hidden><strong></strong><span></span></button>
                 <span id="track-label" hidden></span>
               </div>
+              <button id="play" class="transport" aria-label="Pause" data-tip="Play / pause · Space"></button>
             </div>
             <div id="file-controls" hidden>
               <label class="sr-only" for="seek">Playback position</label><input id="seek" type="range" min="0" max="1" step="0.01" value="0">
-              <div class="timing"><output id="time">0:00 / 0:00</output><label><input id="loop" type="checkbox"> Loop</label></div>
+              <div class="timing"><output id="time">0:00 / 0:00</output><span class="np-transport"><button id="np-prev" class="quiet icon-button" aria-label="Previous" data-tip="Previous"><span data-icon="previous"></span></button><button id="np-next" class="quiet icon-button" aria-label="Next" data-tip="Next"><span data-icon="next"></span></button></span><label><input id="loop" type="checkbox"> Loop</label></div>
             </div>
             <label id="volume-row" class="slider-row"><span data-icon="volume"></span><span class="sr-only">Volume</span><input id="volume" type="range" min="0" max="1" step="0.01" value="0.65"></label>
           </div>
@@ -117,8 +118,8 @@
 
     <aside id="library" class="library chrome" aria-labelledby="library-title" hidden>
       <div class="library-head">
-        <h2 id="library-title">Sound Library</h2>
-        <button id="library-close" class="quiet icon-button" aria-label="Close Sound Library"><span data-icon="close"></span></button>
+        <h2 id="library-title">Choose Music</h2>
+        <button id="library-close" class="quiet icon-button" aria-label="Close Choose Music"><span data-icon="close"></span></button>
       </div>
       <section class="now-playing" aria-label="Now playing">
         <div class="now-art" id="now-art"></div>
@@ -140,10 +141,29 @@
           <button id="library-loop" class="quiet icon-button" aria-pressed="false" aria-label="Repeat track" data-tip="Repeat track"><span data-icon="repeat"></span></button>
         </div>
         <label class="library-volume"><span data-icon="volume"></span><span class="sr-only">Volume</span><input id="library-volume" type="range" min="0" max="1" step="0.01" value="0.65"></label>
-        <button type="button" id="library-dna" class="pair-chip dna-chip"><span data-icon="dna"></span>Sound DNA of this track</button>
+        <button type="button" id="library-dna" class="pair-chip dna-chip"><span data-icon="dna"></span><span id="library-dna-label">Sound DNA of this track</span></button>
         <p class="pair" id="pair"><span class="pair-label">Pairs with</span><button id="pair-scene" class="pair-chip" type="button"></button><button id="pair-palette" class="pair-chip" type="button"><i></i><span></span></button></p>
       </section>
-      <ol id="library-list" class="library-list" aria-label="Tracks"></ol>
+      <div class="music-tabs" role="tablist" aria-label="Music sources">
+        <button type="button" role="tab" id="tab-featured" data-tab="featured" aria-controls="music-featured" aria-selected="true">Featured Songs</button>
+        <button type="button" role="tab" id="tab-originals" data-tab="originals" aria-controls="music-originals" aria-selected="false" tabindex="-1">Originals</button>
+        <button type="button" role="tab" id="tab-upload" data-tab="upload" aria-controls="music-upload" aria-selected="false" tabindex="-1">Upload Your Own</button>
+      </div>
+      <div class="music-pane" id="music-featured" role="tabpanel" aria-labelledby="tab-featured">
+        <ol id="featured-list" class="library-list" aria-label="Featured songs"></ol>
+        <div class="featured-note" id="featured-note" hidden>
+          <p id="featured-note-text"></p>
+          <button type="button" class="pair-chip" id="featured-attach"><span data-icon="upload"></span>Attach song files</button>
+        </div>
+      </div>
+      <div class="music-pane" id="music-originals" role="tabpanel" aria-labelledby="tab-originals" hidden>
+        <p class="pane-intro">Ten original soundscapes, synthesized live in your browser.</p>
+        <ol id="library-list" class="library-list" aria-label="Soundscapes originals"></ol>
+      </div>
+      <div class="music-pane" id="music-upload" role="tabpanel" aria-labelledby="tab-upload" hidden>
+        <button type="button" class="upload-drop" id="upload-pick"><span data-icon="upload"></span><strong>Choose an audio file</strong><span>MP3, WAV, or M4A. It plays on this device and is never uploaded.</span></button>
+        <ol class="library-list" id="upload-list" aria-label="Your upload"></ol>
+      </div>
     </aside>
     <aside id="fusion" class="side-panel fusion-panel chrome" aria-labelledby="fusion-title" hidden>
       <div class="library-head">
@@ -201,7 +221,7 @@
       <div class="dna-layout">
         <div class="dna-controls">
           <label class="studio-field">Source <select id="dna-source"></select></label>
-          <div id="dna-file-row" class="dna-row" hidden><button type="button" class="quiet" id="dna-file-pick">Choose an MP3</button><span id="dna-file-name" class="studio-hint">No file chosen</span></div>
+          <div id="dna-file-row" class="dna-row" hidden><button type="button" class="quiet" id="dna-file-pick">Choose an audio file</button><span id="dna-file-name" class="studio-hint">No file chosen</span></div>
           <div id="dna-mic-row" class="dna-row" hidden><button type="button" class="quiet" id="dna-record">Record from microphone</button><span id="dna-record-status" class="studio-hint">Records only while you choose, up to 60 s.</span></div>
           <p class="fusion-label">Style</p>
           <div class="segments wrap" id="dna-style" role="radiogroup" aria-label="DNA style"></div>
@@ -226,7 +246,7 @@
           <dl class="dna-facts" id="dna-facts"></dl>
         </figure>
       </div>
-      <input id="dna-file" type="file" accept=".mp3,audio/mpeg" hidden>
+      <input id="dna-file" type="file" accept=".mp3,.wav,.m4a,.aac,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/x-m4a" hidden>
     </dialog>
     <dialog id="dna-compare" class="feature-dialog dna-compare" aria-labelledby="dna-compare-heading">
       <div class="feature-heading"><h2 id="dna-compare-heading">Compare Sound DNA</h2><button type="button" class="quiet" data-close="dna-compare">Close</button></div>
@@ -404,12 +424,13 @@
       <span id="status-line"><i></i><output id="status">AWAITING SIGNAL</output></span>
     </footer>
     <p id="error" class="notice" role="status" hidden></p>
-    <div id="drop-zone" aria-hidden="true" hidden><span data-icon="upload"></span> Drop an MP3 to listen and see</div>
+    <div id="drop-zone" aria-hidden="true" hidden><span data-icon="upload"></span> Drop an MP3, WAV, or M4A file to listen and see</div>
     <button id="restore" class="quiet restore" hidden>Show controls <kbd>H</kbd></button>
     <button id="exit-exhibit" class="quiet restore" hidden>Exit exhibition <kbd>Esc</kbd></button>
     <button id="stop-mic" class="quiet stop-mic" hidden><i></i> Stop microphone</button>
     <div id="exhibit-title" class="exhibit-title" hidden></div>
-    <input id="file" type="file" accept=".mp3,audio/mpeg" hidden>
+    <input id="file" type="file" accept=".mp3,.wav,.m4a,.aac,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/x-m4a" hidden>
+    <input id="featured-files" type="file" accept=".mp3,audio/mpeg" multiple hidden>
   </main>
   <script>
     if (location.protocol === 'file:') {
