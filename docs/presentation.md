@@ -15,7 +15,13 @@ Run in the presentation room with the exact microphone, projector, and audio out
 
 - Enable **Mic**. Speak at normal volume, speak quietly, then play a short music excerpt near the microphone. Look for live changes in **Settings → Audio diagnostics** and the scene, then stop speaking and check that energy decays.
 - Stop the mic in the Audio panel. Check that the browser's device indicator clears. Start the Sound Library and upload an audio track to confirm source switching. Try denying the microphone permission and verify that the library remains usable.
-- Upload representative MP3 files. Try a long track. Seek near its end, pause and resume, turn looping on, and adjust volume using a safe listening level. Confirm that a non-MP3 file is turned away with a message.
+- Upload representative MP3, WAV, and M4A files. Try a long track. Seek near its end, pause and resume, turn looping on, and adjust volume using a safe listening level. Confirm that an unsupported file is turned away with a message.
+
+## Featured songs in a presentation
+
+- The five featured recordings are not on the public site or in the ZIP. On the presentation laptop, either put the MP3s in `featured-audio/` and run `npm run dev`, or open Choose Music → Featured Songs → Attach song files before the audience arrives. Check that each row shows a duration instead of "Not attached".
+- Present them from your own machine rather than a public link unless you have confirmed the right to distribute the recordings.
+- Turn on Repeat in Choose Music to stay on one song, or leave it off to move through the list.
 
 ## Fusion, Sound DNA and Surprise Me in a presentation
 

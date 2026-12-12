@@ -311,3 +311,37 @@ Main-thread time per browser animation frame at 1080p, High quality, looping ele
 | Celestial Garden | 0.51 ms | 1.56 ms | 1.54 ms |
 
 Fusion adds 0.1 to 1.1 ms per animation frame. Celestial Garden costs most because Sound Bloom becomes the secondary. These figures cover only the main thread. GPU compositing of the offscreen buffer is not included, and the machine is a fast desktop, so older laptops and phones will have less headroom. Minimal complexity or Low quality are the first things to try there.
+
+## Soundscapes 3.9 Choose Music
+
+3.9 adds a music selector with three sources: five featured recordings, the ten Originals, and the visitor's own upload. The analysis and its sensitivity are unchanged; the new sources feed the same analyser.
+
+The featured songs are commercial releases, and their redistribution rights are not confirmed. That decided the architecture. The files live in a git-ignored `featured-audio/` folder that only the development server serves. A production build copies them only when `FEATURED_AUDIO=include` is set, and the packaging script refuses to build a ZIP that contains any audio file. A copy without the files still works. The Featured tab reads only each file's metadata to find out which songs are present, marks the missing ones "Not attached", and lets the visitor attach their own copies, which are matched by file name and kept in that tab.
+
+Decoding a three-minute song takes roughly 60 MB of memory, so the recordings are streamed instead. Two reusable media elements are connected once to the shared analyser through the single AudioContext; the second exists only for a 1.2-second crossfade between songs, after which the old element is released. Uploads are still decoded, because Undo Surprise and Sound DNA need the samples. The upload now stays available for the session even while other music plays.
+
+The selector reuses the Sound Library panel: one Now Playing card and one transport for every tab. The bottom-left Audio panel became a Now Playing bar with a thumbnail, artist, and skip buttons; on phones it collapses to a bar with its own play button. Thumbnails are original abstract graphics; no album artwork is fetched. Surprise Me treats a featured song like an upload, asking before Full Surprise replaces it.
+
+### Verification
+
+With the five recordings attached locally, each song loaded, showed its real duration and played through the shared analyser. Starting 45 seconds into each song, six seconds of analysis gave clearly different profiles, all from the same unchanged analysis:
+
+| Song | Bass | Mids | Treble | Energy |
+| --- | --- | --- | --- | --- |
+| Blame It On You | 0.64 | 0.71 | 0.74 | 0.66 |
+| Last Night | 0.57 | 0.75 | 0.73 | 0.76 |
+| That's My Kinda Night | 0.42 | 0.44 | 0.49 | 0.55 |
+| Round Here | 0.50 | 0.63 | 0.74 | 0.69 |
+| Up Down | 0.74 | 0.89 | 0.86 | 0.90 |
+
+The browser tests confirmed:
+- play, pause, next, previous, seek, volume, repeat and shuffle all work, and a song advances to the next one when it ends;
+- only one media element plays after a switch, and one AudioContext is created in total;
+- scene and palette changes do not restart the song;
+- all eleven scenes move while a featured song plays;
+- MP3 and WAV uploads decode and play, and the upload stays available after switching away;
+- Surprise Me asks before replacing a featured song;
+- Scene Fusion works with a featured song, and Sound DNA analyzes one;
+- the public build contains no audio, explains the missing files, and plays them once attached.
+
+The sensitivity checks still give no hits for silence, faint taps or quiet speech. The 19-check review, Studio, microphone and four-minute Guided suites passed, and 71 automated tests pass. M4A decoding was not tested with a real M4A file.

@@ -643,7 +643,7 @@ export const defaultTrack = 1
 // Small generative SVG thumbnail per track, drawn in its suggested palette.
 export function thumbnail(track, colors) {
   const [a, b, c, d] = colors
-  const id = 'g' + track.art
+  const id = 'g' + (track.thumbId ?? track.art)
   const shapes = {
     stars: Array.from({ length: 18 }, (_, i) => `<circle cx="${(rand(i, 1) * 56 + 4).toFixed(1)}" cy="${(rand(i, 2) * 56 + 4).toFixed(1)}" r="${(0.6 + rand(i, 3) * 1.8).toFixed(1)}" fill="${[a, b, c][i % 3]}"/>`).join(''),
     bars: Array.from({ length: 9 }, (_, i) => { const h = 10 + rand(i, 4) * 40; return `<rect x="${6 + i * 6}" y="${(60 - h) / 2}" width="3" height="${h.toFixed(1)}" rx="1.5" fill="${i % 2 ? a : b}"/>` }).join(''),

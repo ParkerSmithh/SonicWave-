@@ -3,3 +3,7 @@ dist/
 .npm-fetch/
 .qa/
 Parker_Smith_Final_01.zip
+# Commercial recordings: kept local unless redistribution rights are confirmed.
+featured-audio/*.mp3
+featured-audio/*.m4a
+featured-audio/*.wav

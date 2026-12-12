@@ -1,5 +1,5 @@
 import { AudioEngine } from './audio.js'
-import { setupLibrary } from './library-ui.js'
+import { setupLibrary, songArt } from './library-ui.js'
 import { mountArt } from './art.js'
 import { makeLayer } from './studio-art.js'
 import { setupGuided } from './guided-ui.js'
@@ -231,26 +231,42 @@ function sync() {
   const playing = audio.playing
   el('status-line').dataset.active = String(playing)
   el('status').textContent = mode === 'mic' ? 'MICROPHONE LIVE' : playing ? 'SIGNAL ACTIVE' : mode ? 'SIGNAL PAUSED' : 'AWAITING SIGNAL'
-  const track = audio.libraryTrack
-  el('track-name').hidden = mode !== 'library'
-  el('track-name').querySelector('strong').textContent = track.name
-  el('track-name').querySelector('span').textContent = track.mood
-  el('track-label').hidden = mode === 'library'
-  el('track-label').textContent = mode === 'file' ? audio.name : mode === 'composer' ? 'Sound Composer' : mode === 'mic' ? 'Microphone live' : 'Select an audio source'
-  el('track-label').title = audio.name
-  el('file-controls').hidden = mode !== 'file' && mode !== 'library'
+  const musical = mode === 'library' || mode === 'featured' || mode === 'file'
+  const song = audio.song
+  // Now Playing: thumbnail, title and artist for any song; a plain label for the microphone or Composer.
+  el('track-name').hidden = !musical
+  el('track-name').querySelector('strong').textContent = song.title
+  el('track-name').querySelector('span').textContent = song.artist
+  el('track-name').title = song.title + ' · ' + song.artist
+  const thumbKey = musical ? mode + (mode === 'featured' ? audio.featured : mode === 'library' ? audio.track : audio.name) : ''
+  if (el('np-thumb').dataset.key !== thumbKey) {
+    el('np-thumb').dataset.key = thumbKey
+    el('np-thumb').innerHTML = musical ? songArt(audio) : ''
+  }
+  el('np-thumb').hidden = !musical
+  el('track-label').hidden = musical
+  el('track-label').textContent = mode === 'composer' ? 'Sound Composer' : mode === 'mic' ? 'Microphone live' : 'Select an audio source'
+  const skippable = mode === 'library' || mode === 'featured'
+  el('np-prev').hidden = el('np-next').hidden = !skippable
+  el('file-controls').hidden = !musical
   el('volume-row').hidden = !mode || mode === 'mic'
   el('seek').max = audio.duration || 1
   el('play').disabled = !mode
+  // Phones: a play/pause button on the collapsed player bar.
+  el('np-mini').hidden = !musical
+  el('np-mini').innerHTML = icon(playing ? 'pause' : 'play')
+  el('np-mini').setAttribute('aria-label', playing ? 'Pause' : 'Play')
   const action = mode === 'mic' ? 'Stop microphone' : playing ? 'Pause' : 'Play'
   el('play').innerHTML = icon(mode === 'mic' ? 'stop' : playing ? 'pause' : 'play')
   el('play').setAttribute('aria-label', action)
   el('play').title = action
   el('stop-mic').hidden = mode !== 'mic' || !concealed
   root.dataset.signal = mode === 'mic' ? 'live' : playing ? 'active' : mode ? 'paused' : 'none'
-  el('audio-summary').value = mode === 'library' ? track.name : mode === 'file' ? audio.name : mode === 'composer' ? 'Composer' : mode === 'mic' ? 'Microphone' : ''
+  el('audio-summary').value = musical ? song.title : mode === 'composer' ? 'Composer' : mode === 'mic' ? 'Microphone' : ''
+  el('loop').checked = audio.loop
   library?.sync()
-  for (const name of ['library', 'mic', 'file']) el('source-' + name).setAttribute('aria-pressed', String(mode === name))
+  el('source-library').setAttribute('aria-pressed', String(mode === 'library' || mode === 'featured'))
+  for (const name of ['mic', 'file']) el('source-' + name).setAttribute('aria-pressed', String(mode === name))
 }
 
 function showLive(started) {
@@ -355,7 +371,7 @@ async function enterExhibition(performancePlan) {
   state.auto = true
   const fullscreenRequest = document.fullscreenElement ? Promise.resolve(false) : fullscreen().then(() => true, () => false)
   if (!audio.playing) {
-    const playable = ['file', 'library', 'composer'].includes(audio.mode)
+    const playable = ['file', 'library', 'composer', 'featured'].includes(audio.mode)
     if (playable) await togglePlayback()
     else await select('library')
   }
@@ -428,8 +444,9 @@ function updateFrame(signal, frameMs) {
   const levels = [signal.bass, signal.mid, signal.high]
   meters.forEach((meter, i) => { meter.style.transform = 'scaleY(' + Math.max(.08, levels[i]).toFixed(3) + ')' })
   library.tick()
-  if (audio.mode === 'file' || audio.mode === 'library') {
+  if (audio.mode === 'file' || audio.mode === 'library' || audio.mode === 'featured') {
     const position = audio.position
+    el('seek').max = audio.duration || 1
     if (!el('seek').matches(':active')) el('seek').value = position
     el('time').value = clock(position) + ' / ' + clock(audio.duration)
   }
@@ -475,7 +492,7 @@ const guided = setupGuided({ state, art, audio, root, announce, selectScene: set
   }
 })
 const library = setupLibrary({
-  audio, state, root, select, togglePlayback, setMode, setPalette: name => setPalette(name),
+  audio, state, root, select, togglePlayback, setMode, setPalette: name => setPalette(name), chooseFile: () => chooseFile(), announce,
   onToggle: open => {
     if (open) { settings(false); fusionUi?.open(false) }
     wakeControls()
@@ -568,16 +585,19 @@ async function capture(options = {}) {
 }
 
 function chooseFile() { el('file').click() }
-// Uploads must be MP3. Check the type and extension so dropped files get a clear message.
+// Uploads may be MP3, WAV, or M4A/AAC. Check the type and extension so dropped files get a clear message.
+// The browser decodes the file locally; it is never sent anywhere.
 function openFile(file) {
   if (!file) return
-  const mp3 = file.type === 'audio/mpeg' || file.type === 'audio/mp3' || /\.mp3$/i.test(file.name)
-  if (!mp3) return announce('Please choose an MP3 file. ' + (file.name ? file.name + ' is not an MP3.' : ''))
+  const supported = /^audio\/(mpeg|mp3|wav|x-wav|wave|mp4|x-m4a|aac|m4a)$/.test(file.type) || /\.(mp3|wav|m4a|aac)$/i.test(file.name)
+  if (!supported) return announce('Please choose an MP3, WAV, or M4A file. ' + (file.name ? file.name + ' is not a supported audio file.' : ''))
   select('file', file)
 }
 for (const [id, handler] of Object.entries({
   'intro-demo': () => select('library'), 'intro-mic': () => select('mic'), 'intro-upload': chooseFile,
-  'source-library': () => { if (audio.mode !== 'library') select('library'); library.open(true) },
+  'source-library': () => library.open(true),
+  'np-prev': async () => { await audio.previous(); sync() },
+  'np-next': async () => { await audio.next(); sync() },
   'track-name': () => library.open(), 'source-mic': () => audio.mode === 'mic' ? stopMic() : select('mic'),
   'source-file': chooseFile, play: togglePlayback,
   home: () => {
@@ -598,6 +618,11 @@ for (const [id, handler] of Object.entries({
   restore: () => hideControls(false), capture, reset: resetVisuals
 })) el(id).addEventListener('click', handler)
 
+el('np-mini').addEventListener('click', event => {
+  event.preventDefault()
+  event.stopPropagation()
+  togglePlayback()
+})
 el('file').addEventListener('change', event => {
   openFile(event.currentTarget.files[0])
   event.currentTarget.value = ''
@@ -644,7 +669,7 @@ window.addEventListener('keydown', event => {
   }
   if (/^[0-9]$/.test(key) && state.started && !exhibition) setMode(key === '0' ? 9 : +key - 1)
   else if (key === 'c' && state.started && !exhibition) setMode(10)
-  else if (key === ' ' && ['file', 'library', 'composer'].includes(audio.mode)) {
+  else if (key === ' ' && ['file', 'library', 'composer', 'featured'].includes(audio.mode)) {
     event.preventDefault()
     togglePlayback()
   } else if (key === 'f') fullscreen().catch(error => announce(error.message))
@@ -758,6 +783,7 @@ window.addEventListener('pagehide', event => {
 window.addEventListener('pageshow', event => { if (event.persisted) art.resume() })
 
 audio.onchange = sync
+audio.onerror = message => announce(message)
 if (import.meta.env?.DEV && new URLSearchParams(location.search).has('diagnostics')) {
   import('./diagnostics.js').then(({ mountDiagnostics }) => mountDiagnostics({ audio, art }))
 }

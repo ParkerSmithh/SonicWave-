@@ -28,7 +28,7 @@ export function setupSurprise({ state, audio, art, root, setMode, setPalette, se
       palette: state.palette, colorMode: state.colorMode,
       look: Object.fromEntries(lookKeys.map(key => [key, state[key]])),
       audio: {
-        mode: audio.mode, track: audio.track, position: audio.position, playing: audio.playing,
+        mode: audio.mode, track: audio.track, featured: audio.featured, position: audio.position, playing: audio.playing,
         file: audio.mode === 'file' ? { buffer: audio.buffer, name: audio.name } : null
       }
     }
@@ -44,6 +44,10 @@ export function setupSurprise({ state, audio, art, root, setMode, setPalette, se
     const before = snap.audio
     if (before.mode === 'library' && (audio.mode !== 'library' || audio.track !== before.track)) {
       await select('library', before.track)
+      audio.seek(before.position)
+      if (!before.playing) audio.pause()
+    } else if (before.mode === 'featured' && (audio.mode !== 'featured' || audio.featured !== before.featured)) {
+      await select('featured', before.featured)
       audio.seek(before.position)
       if (!before.playing) audio.pause()
     } else if (before.mode === 'file' && audio.mode !== 'file' && before.file?.buffer) {
@@ -104,10 +108,10 @@ export function setupSurprise({ state, audio, art, root, setMode, setPalette, se
       lowPower: state.quality === 'Low'
     }, recent)
     // Never silently replace audio the visitor chose: ask first.
-    const manual = { file: 'your uploaded audio', mic: 'the microphone', composer: 'your Composer pattern' }[audio.mode]
+    const manual = { file: 'your uploaded audio', mic: 'the microphone', composer: 'your Composer pattern', featured: 'the featured song you chose' }[audio.mode]
     if (changesTrack && manual) {
-      get('surprise-title').textContent = 'SWITCH TO THE SOUND LIBRARY?'
-      get('surprise-subtitle').textContent = `This surprise plays ${scenes[pick.scene][0]} with a library track and would replace ${manual}. Undo can bring it back.`
+      get('surprise-title').textContent = 'SWITCH TO AN ORIGINAL TRACK?'
+      get('surprise-subtitle').textContent = `This surprise plays ${scenes[pick.scene][0]} with one of the original tracks and would replace ${manual}. Undo can bring it back.`
       get('surprise-actions').hidden = true
       get('surprise-confirm').hidden = false
       toast.hidden = false
@@ -139,7 +143,7 @@ export function setupSurprise({ state, audio, art, root, setMode, setPalette, se
       open.querySelector('span').textContent = fav.subtitle
       open.addEventListener('click', () => {
         menu.hidden = true
-        if (fav.track !== null && fav.track !== undefined && ['file', 'mic', 'composer'].includes(audio.mode)) {
+        if (fav.track !== null && fav.track !== undefined && ['file', 'mic', 'composer', 'featured'].includes(audio.mode)) {
           // Favorites with a track follow the same rule: ask before replacing chosen audio.
           return surpriseFrom(fav)
         }
@@ -156,7 +160,7 @@ export function setupSurprise({ state, audio, art, root, setMode, setPalette, se
     }
   }
   function surpriseFrom(fav) {
-    get('surprise-title').textContent = 'SWITCH TO THE SOUND LIBRARY?'
+    get('surprise-title').textContent = 'SWITCH TO AN ORIGINAL TRACK?'
     get('surprise-subtitle').textContent = 'This favorite plays a library track and would replace the audio you chose. Undo can bring it back.'
     get('surprise-actions').hidden = true
     get('surprise-confirm').hidden = false

@@ -1,6 +1,7 @@
 import { patterns, patternGrid, cleanComposition } from './composer.js'
 import { measure, Envelope, silentFrame } from './features.js'
 import { LibraryPlayer, tracks, defaultTrack } from './library.js'
+import { featuredSongs, servedUrl } from './featured.js'
 
 const semitone = (note) => 440 * 2 ** ((note - 69) / 12)
 // Step sequencer for the Sound Composer.
@@ -86,9 +87,15 @@ export class AudioEngine {
   revision = 0
   offset = 0
   envelope = new Envelope()
+  featured = 0
+  // Where each featured song can be loaded from: the local featured-audio/ folder, or a file the visitor attached.
+  featuredSources = featuredSongs.map(song => ({ url: servedUrl(song), attached: false, available: null, duration: 0 }))
+  upload = null
+  featuredToken = 0
 
   async prepare() {
     if (!this.ctx || this.ctx.state === 'closed') {
+      this.decks = null
       const Context = window.AudioContext || window.webkitAudioContext
       if (!Context) throw new Error('Web Audio is unavailable in this browser.')
       this.ctx = new Context()
@@ -126,7 +133,7 @@ export class AudioEngine {
       try {
         media = await this.ctx.decodeAudioData(await file.arrayBuffer())
       } catch {
-        throw new Error('This MP3 could not be played. Try another MP3 file.')
+        throw new Error('This audio file could not be decoded in this browser. Try an MP3, WAV, or M4A file.')
       }
     }
     if (request !== this.revision) {
@@ -149,6 +156,11 @@ export class AudioEngine {
     } else if (mode === 'file') {
       this.buffer = media
       this.name = file.name
+      // The upload stays available for this session, even while another source plays.
+      this.upload = { buffer: media, name: file.name }
+      this.start()
+    } else if (mode === 'featured') {
+      if (Number.isInteger(file) && featuredSongs[file]) this.featured = file
       this.start()
     } else {
       if (mode === 'library' && Number.isInteger(file) && tracks[file]) this.track = file
@@ -159,6 +171,12 @@ export class AudioEngine {
 
   start() {
     if (this.playing) return
+    if (this.mode === 'featured') {
+      if (this.offset >= this.duration - 0.05 && this.duration) this.offset = 0
+      this.playing = true
+      this.playFeatured(this.featured, this.offset, 0.25)
+      return
+    }
     if (this.mode === 'library') this.player = this.makePlayer(this.offset, 0.25)
     if (this.mode === 'composer') this.demo = new Demo(this.ctx, this.analyser, 'Composer', this.composition, this.compositionStep)
     if (this.mode === 'file') {
@@ -180,6 +198,110 @@ export class AudioEngine {
       node.start(0, this.offset)
     }
     this.playing = true
+  }
+
+  // ---- Featured Songs ------------------------------------------------------
+  // Two reusable media elements stream the recordings into the shared analyser, so a song is never
+  // decoded into memory whole. The second element exists only for short crossfades between songs.
+  deck() {
+    if (!this.decks) {
+      this.decks = [0, 1].map(() => {
+        const el = new Audio()
+        el.preload = 'auto'
+        const gain = this.ctx.createGain()
+        gain.gain.value = 0
+        this.ctx.createMediaElementSource(el).connect(gain).connect(this.analyser)
+        return { el, gain, index: -1 }
+      })
+    }
+    return this.decks
+  }
+
+  ramp(deck, value, seconds) {
+    const now = this.ctx.currentTime
+    const gain = deck.gain.gain
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(gain.value, now)
+    gain.linearRampToValueAtTime(value, now + Math.max(0.02, seconds))
+  }
+
+  releaseDeck(deck) {
+    clearTimeout(deck.timer)
+    deck.el.onended = deck.el.onerror = null
+    deck.el.pause()
+    deck.el.removeAttribute('src')
+    deck.el.load()
+    deck.index = -1
+  }
+
+  async playFeatured(index, offset = 0, fade = 0.25) {
+    const token = ++this.featuredToken
+    const decks = this.deck()
+    const old = this.current
+    let deck = old && old.index === index ? old : decks.find(d => d !== old)
+    const el = deck.el
+    try {
+      if (deck.index !== index) {
+        clearTimeout(deck.timer)
+        deck.index = index
+        el.src = this.featuredSources[index].url
+        el.load()
+        await new Promise((resolve, reject) => {
+          el.onloadedmetadata = resolve
+          el.onerror = () => reject(new Error(featuredSongs[index].title + ' is not available here. Attach the song files from Choose Music → Featured Songs.'))
+        })
+        this.featuredSources[index].duration = el.duration
+        this.featuredSources[index].available = true
+      }
+      if (token !== this.featuredToken || this.mode !== 'featured' || !this.playing) return
+      if (Math.abs(el.currentTime - offset) > 0.2) el.currentTime = offset
+      el.loop = this.loop
+      el.onended = () => { if (this.current === deck && !el.loop) this.trackEnded() }
+      await el.play()
+      if (token !== this.featuredToken) return
+      clearTimeout(deck.timer)
+      this.ramp(deck, 1, fade)
+      if (old && old !== deck) {
+        this.ramp(old, 0, fade)
+        old.timer = setTimeout(() => { if (this.current !== old) this.releaseDeck(old) }, fade * 1000 + 120)
+      }
+      this.current = deck
+    } catch (error) {
+      if (token !== this.featuredToken) return
+      if (error.name === 'AbortError') return
+      this.releaseDeck(deck)
+      this.featuredSources[index].available = false
+      this.playing = false
+      this.onerror?.(error.message || 'This song could not be played.')
+      this.onchange?.()
+    }
+  }
+
+  // Let the visitor supply the recordings as local files for this session.
+  attachFeatured(index, file) {
+    const source = this.featuredSources[index]
+    if (source.attached) URL.revokeObjectURL(source.url)
+    source.url = URL.createObjectURL(file)
+    source.attached = true
+    source.available = true
+    if (this.decks) for (const deck of this.decks) if (deck.index === index && deck !== this.current) this.releaseDeck(deck)
+  }
+
+  removeUpload() {
+    if (this.mode === 'file') this.stop()
+    this.upload = null
+  }
+
+  async playUpload() {
+    if (!this.upload) return false
+    await this.restoreBuffer(this.upload.buffer, this.upload.name, 0, true)
+    return true
+  }
+
+  get song() {
+    if (this.mode === 'featured') return { ...featuredSongs[this.featured], kind: 'featured' }
+    if (this.mode === 'file') return { title: this.name.replace(/\.[^.]+$/, ''), artist: 'Your upload', kind: 'file' }
+    return { title: tracks[this.track].name, artist: tracks[this.track].mood, kind: 'library' }
   }
 
   // ---- Sound Library -------------------------------------------------------
@@ -206,24 +328,61 @@ export class AudioEngine {
     return true
   }
 
-  nextIndex() {
-    if (!this.shuffle) return (this.track + 1) % tracks.length
-    const pick = Math.floor(Math.random() * (tracks.length - 1))
-    return pick >= this.track ? pick + 1 : pick
+  // Switch featured songs, crossfading when one is already playing.
+  async playSong(index, crossfade = 1.2, remember = true) {
+    if (!featuredSongs[index]) return false
+    if (this.mode !== 'featured') return this.select('featured', index)
+    if (remember && index !== this.featured) this.featuredHistory = [...(this.featuredHistory ?? []).slice(-31), this.featured]
+    this.featured = index
+    this.offset = 0
+    if (this.playing) this.playFeatured(index, 0, crossfade)
+    this.onchange?.()
+    return true
   }
 
-  next() { return this.playTrack(this.nextIndex()) }
+  // Next and previous follow the list the current source belongs to; shuffle and history are shared.
+  get list() {
+    return this.mode === 'featured'
+      ? { length: featuredSongs.length, current: this.featured, usable: i => this.featuredSources[i].available !== false }
+      : { length: tracks.length, current: this.track, usable: () => true }
+  }
+
+  nextIndex() {
+    const { length, current, usable } = this.list
+    const options = Array.from({ length }, (_, i) => i).filter(i => i !== current && usable(i))
+    if (!options.length) return current
+    if (this.shuffle) return options[Math.floor(Math.random() * options.length)]
+    for (let step = 1; step < length; step++) if (usable((current + step) % length)) return (current + step) % length
+    return current
+  }
+
+  next() { return this.mode === 'featured' ? this.playSong(this.nextIndex()) : this.playTrack(this.nextIndex()) }
 
   previous() {
     if (this.position > 4) {
       this.seek(0)
       return Promise.resolve(true)
     }
+    if (this.mode === 'featured') {
+      const history = this.featuredHistory ?? []
+      let back = this.shuffle && history.length ? history.pop() : null
+      if (back === null) for (let step = 1; step < featuredSongs.length; step++) {
+        const i = (this.featured - step + featuredSongs.length) % featuredSongs.length
+        if (this.featuredSources[i].available !== false) { back = i; break }
+      }
+      return this.playSong(back ?? this.featured, 1.2, false)
+    }
     const back = this.shuffle && this.history.length ? this.history.pop() : (this.track + tracks.length - 1) % tracks.length
     return this.playTrack(back, 1.4, false)
   }
 
   trackEnded() {
+    if (this.mode === 'featured') {
+      const next = this.nextIndex()
+      if (next === this.featured) { this.playing = false; this.offset = this.duration; this.onchange?.() }
+      else this.playSong(next)
+      return
+    }
     if (this.loop) {
       this.player?.fadeOut(0.8)
       this.offset = 0
@@ -232,8 +391,12 @@ export class AudioEngine {
     } else this.next()
   }
 
-  get duration() { return this.mode === 'library' ? tracks[this.track].duration : this.buffer?.duration || 0 }
+  get duration() {
+    if (this.mode === 'featured') return (this.current?.index === this.featured && this.current.el.duration) || this.featuredSources[this.featured].duration || 0
+    return this.mode === 'library' ? tracks[this.track].duration : this.buffer?.duration || 0
+  }
   get position() {
+    if (this.mode === 'featured') return this.playing && this.current?.index === this.featured ? this.current.el.currentTime : this.offset
     if (this.mode === 'library') return this.playing && this.player ? this.player.position : this.offset
     if (this.mode !== 'file' || !this.playing) return this.offset
     const elapsed = this.offset + this.ctx.currentTime - this.started
@@ -251,7 +414,7 @@ export class AudioEngine {
   }
 
   seek(position) {
-    if (this.mode !== 'file' && this.mode !== 'library') return
+    if (this.mode !== 'file' && this.mode !== 'library' && this.mode !== 'featured') return
     const wasPlaying = this.playing
     this.pause()
     this.offset = Math.max(0, Math.min(this.duration, position))
@@ -260,6 +423,11 @@ export class AudioEngine {
   }
 
   setLoop(loop) {
+    if (this.mode === 'featured' || this.mode === 'library') {
+      this.loop = loop
+      if (this.current) this.current.el.loop = loop
+      return
+    }
     if (this.mode === 'library') {
       this.loop = loop
       return
@@ -276,6 +444,14 @@ export class AudioEngine {
   }
 
   disconnect() {
+    // Featured songs pause in place (quick resume); clear() releases them fully.
+    if (this.current) {
+      this.featuredToken++
+      const deck = this.current
+      this.ramp(deck, 0, 0.08)
+      clearTimeout(deck.timer)
+      deck.timer = setTimeout(() => { if (!this.playing || this.current !== deck) deck.el.pause() }, 100)
+    }
     this.demo?.stop()
     this.demo = null
     this.player?.fadeOut(0.15)
@@ -293,6 +469,8 @@ export class AudioEngine {
 
   clear() {
     this.disconnect()
+    if (this.decks) for (const deck of this.decks) this.releaseDeck(deck)
+    this.current = null
     this.mode = ''
     this.buffer = null
     this.offset = 0
@@ -314,6 +492,7 @@ export class AudioEngine {
     this.mode = 'file'
     this.buffer = buffer
     this.name = name
+    this.upload = { buffer, name }
     this.offset = Math.min(offset, buffer.duration)
     if (playing) this.start()
     this.onchange?.()
@@ -352,7 +531,7 @@ export class AudioEngine {
   }
 
   recordingAudio() {
-    if (!this.output || !['library', 'file', 'composer'].includes(this.mode)) return null
+    if (!this.output || !['library', 'file', 'composer', 'featured'].includes(this.mode)) return null
     const destination = this.ctx.createMediaStreamDestination()
     this.output.connect(destination)
     return {

@@ -1,4 +1,4 @@
-# SOUNDSCAPES 3.8
+# SOUNDSCAPES 3.9
 
 **Where Sound Takes Shape.**
 
@@ -15,13 +15,34 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Use headphones, then choose **Explore Demo** (which starts the Sound Library), **Use Microphone**, or **Upload Audio**. Microphone access requires localhost or HTTPS and starts when you choose it. Stop it through the square button in the Audio panel or the visible microphone control when the interface is hidden. The microphone is analyzed locally with no speaker playback. Uploads must be MP3 files and decode locally in memory. Other formats are turned away with a message.
+Open the localhost URL printed by Vite. Use headphones, then choose **Explore Demo** (which starts the Sound Library), **Use Microphone**, or **Upload Audio**. Microphone access requires localhost or HTTPS and starts when you choose it. Stop it through the square button in the Audio panel or the visible microphone control when the interface is hidden. The microphone is analyzed locally with no speaker playback. Uploads can be MP3, WAV, or M4A/AAC files (whatever the browser can decode) and are decoded locally in memory. Unsupported formats are turned away with a message.
 
 Opening either HTML file directly from Explorer uses `file://`, where browsers restrict JavaScript modules. Serve the complete `dist/` directory over HTTP for the packaged build, or use the Vite commands above.
 
-## Sound Library
+## Choose Music
 
-Soundscapes includes ten original soundscapes, so no upload is needed. Choose **Sound Library** at the top of the screen, or the **Library** source in the Audio panel. Every track is synthesized live in the browser with the Web Audio API: oscillators, filtered noise, synthesized drums, envelopes, delay and reverb. The visuals analyze that sound in real time, the same way they analyze an uploaded file.
+Choose **Choose Music** at the top of the screen, or **Music** in the Audio panel. The panel has one Now Playing card (title, artist, progress, shuffle, previous, play/pause, next, repeat, and volume) and three tabs. All three share the same controls and the same audio analysis.
+
+- **Featured Songs.** Five recordings: Blame It On You (Jason Aldean), Last Night (Morgan Wallen), That's My Kinda Night (Luke Bryan), Round Here (Florida Georgia Line), and Up Down (Morgan Wallen). Each row shows the title, artist, duration, an original abstract thumbnail, and a playing indicator. The sixth row, **Upload Your Own**, opens the file picker.
+- **Originals.** The ten synthesized Soundscapes tracks described below.
+- **Upload Your Own.** Choose an MP3, WAV, or M4A file. It is decoded in the browser and never leaves the device. The file stays in this tab for the session, so you can switch to other music and come back to it. Remove it with ×, or replace it by choosing another file.
+
+Select a song with one click. Switching songs fades the old one out as the new one fades in, and only one source plays at a time. Changing the scene or palette never restarts the music. The **Now Playing** bar in the bottom-left corner shows the thumbnail, title and artist, play/pause, previous and next, progress, and volume. On phones it collapses to a compact bar with its own play button.
+
+### Featured Songs files and licensing
+
+The featured recordings are commercial releases. **They are not in the repository, the public website, or the Canvas ZIP**, because the rights to redistribute them have not been confirmed. On a copy without the files, the Featured tab marks each song "Not attached" and explains how to add them. To play them locally, use either method:
+
+1. **Folder.** Put the MP3s in `featured-audio/` with these exact names, then run `npm run dev`: `Blame It On You - Jason Aldean.mp3`, `Last Night - Morgan Wallen.mp3`, `That's My Kinda Night - Luke Bryan.mp3`, `Round Here - Florida Georgia Line.mp3`, `Up Down - Morgan Wallen.mp3`. The folder is ignored by git. To replace a song, overwrite its file and keep the name.
+2. **Attach in the browser.** Choose Music → Featured Songs → **Attach song files**, and select the MP3s. They are matched by file name and stay in that browser tab only.
+
+A production build never contains the recordings unless you build with `FEATURED_AUDIO=include npm run build` (PowerShell: `$env:FEATURED_AUDIO='include'; npm run build`). Do that only if you hold the rights to distribute them. See [featured-audio/README.md](featured-audio/README.md).
+
+The recordings are streamed through an audio element into the shared analyser rather than decoded whole, so a song is only loaded when it is selected and five full songs are never held in memory.
+
+## Originals
+
+Soundscapes includes ten original soundscapes, so no upload is needed. Open **Choose Music → Originals**. Every track is synthesized live in the browser with the Web Audio API: oscillators, filtered noise, synthesized drums, envelopes, delay and reverb. The visuals analyze that sound in real time, the same way they analyze an uploaded file.
 
 | # | Track | Character | Pairs with |
 | --- | --- | --- | --- |
@@ -42,7 +63,7 @@ Any track works with any scene. Under the current track, **Pairs with** suggests
 
 ## How the artwork listens
 
-Soundscapes analyzes the music it plays, whether it comes from an uploaded MP3, the Sound Library, the Composer or the microphone. It reacts in many ways, but only when the music calls for it.
+Soundscapes analyzes the music it plays, whether it comes from a featured song, an upload, the Originals, the Composer or the microphone. Every source goes through the same analysis, with the same sensitivity, and nothing is keyed to a song's title. Bass drives large pulses, energy waves, lighting and particle motion; mids bend geometry, move ribbons and turn structures; treble adds sparks, fine particles and surface detail; overall intensity enriches color and complexity; quiet passages calm everything down. It reacts in many ways, but only when the music calls for it.
 
 - **Bass** (30–250 Hz) drives the large forms and the broad light. Structures swell, terrain rises and the tunnel opens.
 - **Mids** (250 Hz–3 kHz) shape movement and blend the main colors. Voices, guitars and synthesizers twist and fold the forms, and slowly turn the direction of the atmospheric light.
@@ -141,9 +162,9 @@ Fusion pauses during the Guided Exhibition and on the landing screen. Sound Pain
 
 ## Sound DNA
 
-Open **Studio → Creative tools → Sound DNA**, or choose **Sound DNA of this track** in the Sound Library. Sound DNA analyzes a whole track and draws a still image from it. The same audio, style, palette, detail, and seed always produce the same artwork.
+Open **Studio → Creative tools → Sound DNA**, or choose **Sound DNA of this track** in Choose Music. Sound DNA analyzes a whole track and draws a still image from it. The same audio, style, palette, detail, and seed always produce the same artwork.
 
-- **Sources.** Any of the ten library tracks is rendered offline in the browser with its real synthesis (no playback needed). An uploaded MP3 is decoded in memory. A microphone recording is made only when you press **Record from microphone**, stops at 60 seconds, and stays in the page.
+- **Sources.** Any of the ten original tracks is rendered offline in the browser with its real synthesis (no playback needed). A featured song (when its file is available), the current upload, or another chosen audio file is decoded in memory. A microphone recording is made only when you press **Record from microphone**, stops at 60 seconds, and stays in the page.
 - **Analysis.** Every frame of the track is measured for loudness, bass, mid and treble energy, spectral brightness, spectral change, and a 24-band spectrum. The result is summarized into duration, average loudness, dynamic range, band balance, brightness, onset rate, an estimated tempo, and rhythmic regularity. The progress bar shows real rendering and analysis progress. **Cancel** stops the work immediately.
 - **Styles.** Radial Signature wraps the track around a circle with time as the angle. Frequency Constellation places the strongest onsets as stars on a spiral through time, nudged by their brightness, and links events that sound alike. A steadier rhythm winds the spiral further. Sonic Landscape draws stacked ridges from the spectrum over time.
 - **Palette** can follow the sound (chosen from its brightness and bass) or use any Soundscapes palette. **Detail** and **Seed** vary the drawing without changing the measurements.
@@ -156,7 +177,7 @@ Sound DNA never stores the audio. Only the finished image and the numbers measur
 **Surprise Me** in the header picks a new combination in one click and names it in a short card, for example "OPALINE LATTICE / Geometric Chaos + The Organism · Ethereal Bloom · Opal". Choose **Another** for the next one or **Undo** to return to exactly what you had.
 
 - **Quick Surprise** (the main button) changes the scene, palette, and look (glow, trails, camera motion, effects, and visual complexity). It keeps your audio.
-- **Full Surprise** (from the arrow menu) also picks a Sound Library track and sometimes a fusion.
+- **Full Surprise** (from the arrow menu) also picks one of the original tracks and sometimes a fusion. It asks first if a featured song, an upload, the microphone, or a Composer pattern is playing.
 - **Experimental** always builds a fusion with bolder, still-controlled effects.
 
 Choices are weighted rather than purely random. Scenes, palettes, and tracks used recently become less likely, calmer music (the live energy for Quick, the track's character for Full) favors calmer scenes, palettes, and looks, and fusions prefer pairings that fit together. Before Full or Experimental replaces an uploaded file, the microphone, or a Composer pattern, the card asks first. **Keep my audio** cancels. Surprise Me never runs during the Guided Exhibition or an Exhibition, never switches tracks while a recording runs, never clears Sound Painting, never overwrites presets, and never changes Sensitivity or Reactivity.
@@ -177,7 +198,7 @@ See the [installation, hardware checklist, and presentation notes](docs/presenta
 
 Open Studio’s **Capture** panel to export a PNG without controls. Add a title for a framed print. Sound Painting exports at 1800 × 1200 or at its native 2400 × 1600 resolution before optional framing. Its ink can export on transparency. Other scenes export the current canvas with its aspect ratio intact. For more source detail in those scenes, use High rendering quality on a high-density display.
 
-**Record performance** captures up to 90 seconds in a browser-supported video format. The recording includes Sound Library, Composer, or file audio if that source is selected at the start. Microphone mode produces silent video. Use **Stop recording** to download it. The artwork and audio stay in the browser until you download the file.
+**Record performance** captures up to 90 seconds in a browser-supported video format. The recording includes the featured song, original track, upload, or Composer audio if that source is selected at the start. Microphone mode produces silent video. Use **Stop recording** to download it. The artwork and audio stay in the browser until you download the file.
 
 Choose **Exhibition** to enter fullscreen and cycle through all eleven scenes roughly every 23 seconds. Choose a subset under **Settings → Exhibition scenes**. Before presenting, choose a library track (turn on Repeat to stay on it) or loop a local file. Exhibition starts the Sound Library if no playable source is loaded. Press Escape or use **Exit exhibition** to return.
 
@@ -191,7 +212,7 @@ Settings also offer rendering quality, motion trails, particles, glow, view drif
 | F | Toggle fullscreen |
 | H | Hide or show controls |
 | R | Reset visual motion and viewpoint |
-| Escape | Leave an exhibition, or close Settings, Scene Fusion, the Sound Library, or the Surprise menu |
+| Escape | Leave an exhibition, or close Settings, Scene Fusion, Choose Music, or the Surprise menu |
 
 Shortcuts are suspended while you type in a field. When a button has focus, Space and Enter activate that button and the other shortcuts still work. During playback, the controls fade after a few seconds without input. Move the pointer or press a key to bring them back.
 

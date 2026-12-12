@@ -2,6 +2,7 @@ import { analyze, summarize, renderDNA, describe, DNA_STYLES, DETAIL, hash } fro
 import { tracks, LibraryPlayer } from './library.js'
 import { palettes, featuredPalettes } from './studio-settings.js'
 import { addArtwork, listArtworks } from './gallery.js'
+import { featuredSongs } from './featured.js'
 
 const ANALYSIS_RATE = 22050
 
@@ -18,9 +19,13 @@ export function setupDNA({ audio, select, announce, download }) {
   let controller = null
   let recorder = null
 
-  // Sources: the ten library tracks, an uploaded MP3, or a microphone recording made on request.
-  tracks.forEach((track, i) => get('dna-source').add(new Option('Library · ' + track.name, 'track:' + i)))
-  get('dna-source').add(new Option('Uploaded MP3', 'file'))
+  // Sources: the featured songs, the ten original tracks, the current upload, another audio file,
+  // or a microphone recording made on request.
+  featuredSongs.forEach((song, i) => get('dna-source').add(new Option('Featured · ' + song.title + ' — ' + song.artist, 'featured:' + i)))
+  tracks.forEach((track, i) => get('dna-source').add(new Option('Original · ' + track.name, 'track:' + i)))
+  const uploadOption = new Option('Current upload', 'upload')
+  get('dna-source').add(uploadOption)
+  get('dna-source').add(new Option('Choose an audio file', 'file'))
   get('dna-source').add(new Option('Microphone recording', 'mic'))
   get('dna-palette').add(new Option('From the sound', 'sound'))
   for (const name of [...featuredPalettes.filter(p => p !== 'Auto'), 'Ultraviolet', 'Ember', 'Opal']) get('dna-palette').add(new Option(name, name))
@@ -41,6 +46,18 @@ export function setupDNA({ audio, select, announce, download }) {
   }
   segment(get('dna-style'), DNA_STYLES, () => options.style, v => { options.style = v; redraw() })
   segment(get('dna-detail'), Object.keys(DETAIL), () => options.detail, v => { options.detail = v; redraw() })
+
+  // Featured songs this copy cannot play, and the upload option when nothing is uploaded, are disabled.
+  function refreshSources() {
+    featuredSongs.forEach((_, i) => {
+      const option = get('dna-source').querySelector('option[value="featured:' + i + '"]')
+      option.disabled = audio.featuredSources[i].available === false
+    })
+    uploadOption.disabled = !audio.upload
+    uploadOption.textContent = audio.upload ? 'Current upload · ' + audio.upload.name : 'Current upload (none)'
+    if (get('dna-source').selectedOptions[0]?.disabled) get('dna-source').value = 'track:0'
+    sourceChanged()
+  }
 
   function sourceChanged() {
     const value = get('dna-source').value
@@ -112,10 +129,30 @@ export function setupDNA({ audio, select, announce, download }) {
       if (value.startsWith('track:')) {
         source = await renderTrack(Number(value.slice(6)), signal)
         offset = 0.6
+      } else if (value.startsWith('featured:')) {
+        const index = Number(value.slice(9))
+        const song = featuredSongs[index]
+        progress('Loading ' + song.title, null)
+        let data
+        try {
+          const response = await fetch(audio.featuredSources[index].url, { signal })
+          const type = response.headers.get('content-type') ?? ''
+          if (!response.ok || type.includes('html')) throw new Error('missing')
+          data = await response.arrayBuffer()
+        } catch (error) {
+          if (error.name === 'AbortError') throw error
+          throw new Error(song.title + ' is not available here. Attach the song files from Choose Music → Featured Songs.')
+        }
+        progress('Decoding ' + song.title, null)
+        source = await decode(data, song.title)
+      } else if (value === 'upload') {
+        if (!audio.upload) throw new Error('Upload a song from Choose Music first.')
+        const { buffer, name } = audio.upload
+        source = { channels: Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)), sampleRate: buffer.sampleRate, title: name.replace(/\.[^.]+$/, '') }
       } else if (value === 'file') {
-        if (!file) throw new Error('Choose an MP3 first.')
+        if (!file) throw new Error('Choose an audio file first.')
         progress('Decoding ' + file.name, null)
-        source = await decode(await file.arrayBuffer(), file.name.replace(/\.mp3$/i, ''))
+        source = await decode(await file.arrayBuffer(), file.name.replace(/\.[^.]+$/, ''))
       } else {
         if (!recorded) throw new Error('Record from the microphone first.')
         progress('Decoding the recording', null)
@@ -253,9 +290,10 @@ export function setupDNA({ audio, select, announce, download }) {
   })
 
   const actions = {
-    'dna-open': () => dialog.showModal(),
+    'dna-open': () => { refreshSources(); dialog.showModal() },
     'library-dna': () => {
-      get('dna-source').value = 'track:' + audio.track
+      refreshSources()
+      get('dna-source').value = audio.mode === 'featured' ? 'featured:' + audio.featured : audio.mode === 'file' ? 'upload' : 'track:' + audio.track
       sourceChanged()
       dialog.showModal()
     },
@@ -285,7 +323,7 @@ export function setupDNA({ audio, select, announce, download }) {
     const chosen = event.target.files[0]
     event.target.value = ''
     if (!chosen) return
-    if (!/\.mp3$/i.test(chosen.name) && chosen.type !== 'audio/mpeg') return announce('Please choose an MP3 file.')
+    if (!/\.(mp3|wav|m4a|aac)$/i.test(chosen.name) && !/^audio\//.test(chosen.type)) return announce('Please choose an MP3, WAV, or M4A file.')
     file = chosen
     get('dna-file-name').textContent = chosen.name
   })
