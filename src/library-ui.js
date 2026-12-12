@@ -189,7 +189,7 @@ export function setupLibrary({ audio, state, root, select, togglePlayback, setMo
     opener.setAttribute('aria-expanded', String(show))
     onToggle?.(show)
     if (show) {
-      if (!probed) { probed = true; probe() }
+      if (!probed) { probed = true; probe(audio.featuredSources.map((s, i) => s.url ? i : -1).filter(i => i >= 0)) }
       // Featured Songs first; after that the panel reopens on the last tab the visitor used.
       setTab(which ?? tab)
       sync()

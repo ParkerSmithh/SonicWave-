@@ -1,7 +1,7 @@
 import { patterns, patternGrid, cleanComposition } from './composer.js'
 import { measure, Envelope, silentFrame } from './features.js'
 import { LibraryPlayer, tracks, defaultTrack } from './library.js'
-import { featuredSongs, servedUrl } from './featured.js'
+import { featuredSongs, servedUrl, featuredServed } from './featured.js'
 
 const semitone = (note) => 440 * 2 ** ((note - 69) / 12)
 // Step sequencer for the Sound Composer.
@@ -89,7 +89,7 @@ export class AudioEngine {
   envelope = new Envelope()
   featured = 0
   // Where each featured song can be loaded from: the local featured-audio/ folder, or a file the visitor attached.
-  featuredSources = featuredSongs.map(song => ({ url: servedUrl(song), attached: false, available: null, duration: 0 }))
+  featuredSources = featuredSongs.map(song => ({ url: featuredServed ? servedUrl(song) : '', attached: false, available: featuredServed ? null : false, duration: 0 }))
   upload = null
   featuredToken = 0
 

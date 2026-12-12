@@ -23,4 +23,10 @@ function featuredAudio() {
   }
 }
 
-export default defineConfig({ base: './', plugins: [featuredAudio()] })
+// Whether this build serves the recordings from featured-audio/. When it doesn't, the app skips
+// looking for them (avoiding 404s) and offers Attach song files instead.
+export default defineConfig(({ command }) => ({
+  base: './',
+  plugins: [featuredAudio()],
+  define: { __FEATURED_SERVED__: JSON.stringify(command === 'serve' || process.env.FEATURED_AUDIO === 'include') }
+}))

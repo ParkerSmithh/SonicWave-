@@ -10,6 +10,8 @@ export const featuredSongs = [
 ]
 
 export const featuredFolder = 'featured-audio/'
+// Set by vite.config.js: true on the dev server, and in builds made with FEATURED_AUDIO=include.
+export const featuredServed = typeof __FEATURED_SERVED__ !== 'undefined' && __FEATURED_SERVED__
 export const servedUrl = song => (import.meta.env?.BASE_URL ?? './') + featuredFolder + encodeURIComponent(song.file)
 
 // Match an attached file to a song by name, ignoring case, spacing and curly apostrophes.
